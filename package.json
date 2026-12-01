@@ -9,5 +9,8 @@
   "private": true,
   "devDependencies": {
     "electron": "^45.4.1"
+  },
+  "dependencies": {
+    "steamapi": "^3.1.5"
   }
 }
