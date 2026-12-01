@@ -1,4 +1,8 @@
+import SteamAPI from "steamapi";
+
 const { app, BrowserWindow } = require("electron");
+//
+// const steam = new SteamAPI()
 
 function createWindow () {
     const win = new BrowserWindow({ width: 800, height: 600 });
