@@ -12,3 +12,6 @@ build/
 # Enviornment and logs
 .env
 *.log
+
+# Data
+userdata.json
