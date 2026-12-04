@@ -1,15 +1,17 @@
-import SteamAPI from "steamapi";
+import { app, globalShortcut } from "electron";
+import { createOverlayWindow, registerIpc, toggleEditor } from "./controller/WindowController.js";
 
-const { app, BrowserWindow } = require("electron");
-//
-// const steam = new SteamAPI()
+const TOGGLE_SHORTCUT = "CommandOrControl+A";
 
-function createWindow () {
-    const win = new BrowserWindow({ width: 800, height: 600 });
-    win.loadURL('index.html');
-}
-
-app.whenReady().then((createWindow));
-app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') app.quit();
+app.whenReady().then(() => {
+    registerIpc();
+    createOverlayWindow();
+    const registered = globalShortcut.register(TOGGLE_SHORTCUT, toggleEditor);
+    if (!registered) console.error("Could not register " + TOGGLE_SHORTCUT);
+});
+app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+});
+app.on("will-quit", () => {
+    globalShortcut.unregisterAll();
 });

@@ -1,0 +1,102 @@
+<!-- The overlay page: card positions and appearance. -->
+<!DocType html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+    <title>Achievement Tracker App</title>
+    <style>
+        html, body {
+            margin: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: transparent;
+            font-family: "Segoe UI", sans-serif;
+            color: #f2f2f2;
+        }
+
+        #achievement-list {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .achievement {
+            position: absolute;
+            width: 220px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(20, 22, 28, 0.78);
+            box-sizing: border-box;
+            cursor: grab;
+            user-select: none;
+        }
+
+        .achievement.dragging {
+            cursor: grabbing;
+        }
+
+        .achievement.slot-0 { top: 16%; left: 3%; }
+        .achievement.slot-1 { top: 36%; left: 3%; }
+        .achievement.slot-2 { top: 8%; right: 3%; }
+        .achievement.slot-3 { bottom: 12%; right: 3%; }
+        .achievement.slot-4 { bottom: 14%; left: 28%; }
+
+        .achievement-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .achievement-description {
+            margin-top: 2px;
+            font-size: 12px;
+            color: #c4c4c4;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .achievement-progress {
+            margin-top: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.15);
+            overflow: hidden;
+        }
+
+        .achievement-progress-fill {
+            height: 100%;
+            background: #4caf50;
+        }
+
+        .achievement-progress-text {
+            margin-top: 2px;
+            font-size: 11px;
+            color: #a0a0a0;
+        }
+
+        #empty-message {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            max-width: 280px;
+            margin: 0;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(20, 22, 28, 0.78);
+            font-size: 13px;
+            color: #c4c4c4;
+        }
+    </style>
+</head>
+<body>
+<ul id="achievement-list"></ul>
+<p id="empty-message">Loading achievements from Steam...</p>
+<script type="module" src="controller/OverlayController.js"></script>
+</body>
+</html>
