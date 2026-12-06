@@ -1,32 +1,17 @@
 // Loads uncompleted achievements from Steam using the key and ids in steamapi.ts.
-import SteamAPI from "steamapi";
-import fs from "node:fs";
-import path from "node:path";
-
-function readSteamConfig(rootDir) {
-    const source = fs.readFileSync(path.join(rootDir, "steamapi.ts"), "utf8");
-    const key = source.match(/new SteamAPI\('([^']*)'\)/)?.[1];
-    const id = source.match(/const joel: string = '([^']*)'/)?.[1];
-    const appId = Number(source.match(/const peak: number = (\d+)/)?.[1]);
-    if (!key || key === "insert here" || !id || !appId) {
-        throw new Error("steamapi.ts is missing an API key, Steam ID, or app id");
-    }
-    return { key, id, appId };
-}
+import { steam, steamConfig} from "./steamapi.ts";
 
 function safeError(error) {
     const message = error && error.message ? error.message : String(error);
     return message.replace(/[0-9A-Fa-f]{32}/g, "[key]");
 }
 
-export async function loadUncompletedAchievements(rootDir) {
+export async function loadUncompletedAchievements() {
     try {
-        const { key, id, appId } = readSteamConfig(rootDir);
-        const steam = new SteamAPI(key);
-        const [userAchievements, schema] = await Promise.all([
-            steam.getUserAchievements(id, appId),
-            steam.getGameSchema(appId),
-        ]);
+        const [userAchievements, schema] = await steam.getUserAchievements(
+            steamConfig.userCode,
+            steamConfig.gameCode
+        );
         const locked = new Set(
             userAchievements.achievements.filter((a) => !a.unlocked).map((a) => a.name)
         );
