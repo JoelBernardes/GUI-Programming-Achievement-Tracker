@@ -160,6 +160,43 @@
             font-size: 13px;
             color: #c4c4c4;
         }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body.edit-mode #empty-message {
+            top: 64px;
+        }
+
+        .overlay-icon-button {
+            position: absolute;
+            width: 38px;
+            height: 38px;
+            padding: 0;
+            border: none;
+            border-radius: 6px;
+            background: rgba(20, 22, 28, 0.78);
+            color: #f2f2f2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .overlay-icon-button:hover {
+            background: rgba(34, 38, 48, 0.9);
+        }
+
+        #settings-button {
+            top: 16px;
+            left: 16px;
+        }
+
+        #back-button {
+            bottom: 16px;
+            left: 16px;
+        }
     </style>
 </head>
 <body>

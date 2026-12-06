@@ -6,6 +6,7 @@ import {
     hideMessage,
     moveCard,
     setCardDragging,
+    setOverlayContentVisible,
     showMessage,
 } from "../view/AchievementView.js";
 import {
@@ -42,7 +43,25 @@ function setIgnoreMouseEvents(ignore) {
     window.achievementApi.setIgnoreMouseEvents(ignore);
 }
 
+function isInteractiveUnderPointer(event) {
+    return Boolean(cardUnderPointer(event) || settingsButtonUnderPointer(event));
+}
+
+function setMode(nextMode) {
+    mode = nextMode;
+    if (drag && mode !== "edit") {
+        setCardDragging(drag.item, false);
+        drag = null;
+    }
+    setSettingsModeView(mode);
+    setOverlayContentVisible(mode !== "settings", mode !== "settings" && hasMessage);
+    if (mode !== "edit") {
+        setIgnoreMouseEvents(true);
+    }
+}
+
 function beginDrag(item, event) {
+    if (mode !== "edit") return;
     const rect = item.getBoundingClientRect();
     drag = {
         item,
@@ -93,8 +112,14 @@ function showAchievements(achievements) {
     pickRandom(uncompleted, VISIBLE_COUNT).forEach((achievement, index) => {
         addCard(achievement, index, beginDrag);
     });
-    if (uncompleted.length === 0) showMessage("All achievements completed!");
-    else hideMessage();
+    if (uncompleted.length === 0) {
+        showMessage("All achievements completed!");
+        hasMessage = true;
+    } else {
+        hideMessage();
+        hasMessage = false;
+    }
+    setOverlayContentVisible(mode !== "settings", mode !== "settings" && hasMessage);
 }
 
 export async function startOverlay() {
@@ -106,6 +131,8 @@ export async function startOverlay() {
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {
         showMessage(payload.error);
+        hasMessage = true;
+        setOverlayContentVisible(mode !== "settings", mode !== "settings");
         return;
     }
     showAchievements(payload.achievements.map((achievement) =>
