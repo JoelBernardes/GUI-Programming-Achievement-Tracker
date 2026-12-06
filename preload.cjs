@@ -8,4 +8,7 @@ contextBridge.exposeInMainWorld("achievementApi", {
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },
+    onEditModeChanged(callback) {
+        ipcRenderer.on("edit-mode-changed", (_event, isEditing) => callback(isEditing));
+    },
 });

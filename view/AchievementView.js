@@ -75,3 +75,11 @@ export function cardUnderPointer(event) {
     const target = document.elementFromPoint(event.clientX, event.clientY);
     return target ? target.closest(".achievement") : null;
 }
+
+/**
+ * Show or hide the achievement list and status message without clearing cards.
+ */
+export function setOverlayContentVisible(showCards, showEmptyMessage) {
+    list().hidden = !showCards;
+    message().hidden = !showEmptyMessage;
+}

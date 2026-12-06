@@ -8,6 +8,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
+let isEditMode = false;
 
 export function registerIpc() {
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -45,10 +46,9 @@ export function createOverlayWindow() {
 
 export function toggleEditor() {
     if (!editorWindow || editorWindow.isDestroyed()) return;
-    if (editorWindow.isVisible()) {
-        editorWindow.hide();
-        return;
+    isEditMode = !isEditMode;
+    if (!isEditMode) {
+        editorWindow.setIgnoreMouseEvents(true, { forward: true });
     }
-    editorWindow.show();
-    editorWindow.setAlwaysOnTop(true, "screen-saver");
+    editorWindow.webContents.send("edit-mode-changed", isEditMode);
 }
