@@ -23,7 +23,7 @@ export function clearCards() {
 
 export function addCard(achievement, slot, onMouseDown) {
     const item = document.createElement("li");
-    item.className = "achievement slot-" + slot;
+    item.className = "achievement slot-" + slot + " interactive";
 
     const name = document.createElement("div");
     name.className = "achievement-name";
@@ -69,9 +69,4 @@ export function moveCard(item, left, top) {
 
 export function setCardDragging(item, dragging) {
     item.classList.toggle("dragging", dragging);
-}
-
-export function cardUnderPointer(event) {
-    const target = document.elementFromPoint(event.clientX, event.clientY);
-    return target ? target.closest(".achievement") : null;
 }

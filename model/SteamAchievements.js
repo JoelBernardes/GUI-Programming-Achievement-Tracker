@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 function readSteamConfig(rootDir) {
-    const source = fs.readFileSync(path.join(rootDir, "steamapi.ts"), "utf8");
+    const source = fs.readFileSync(path.join(rootDir, "model", "steamapi.ts"), "utf8");
     const key = source.match(/new SteamAPI\('([^']*)'\)/)?.[1];
     const id = source.match(/const joel: string = '([^']*)'/)?.[1];
     const appId = Number(source.match(/const peak: number = (\d+)/)?.[1]);

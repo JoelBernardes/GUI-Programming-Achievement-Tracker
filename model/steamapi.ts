@@ -1,12 +1,12 @@
 import SteamAPI, {UserAchievement} from 'steamapi';
 
-const steam = new SteamAPI('insert here');
+const steam = new SteamAPI('657619F73FA37589CF176119E643CE62');
 
 // steam.resolve('https://steamcommunity.com/id/NintendoBoss').then(id => {
 //     console.log(id);
 // });
 // Joel's: 76561198441233409
-const joel: string = 'insert here';
+const joel: string = '76561199223672177';
 // peak number: 3527290
 const peak: number = 3527290;
 

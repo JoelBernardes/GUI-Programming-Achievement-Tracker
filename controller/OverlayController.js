@@ -1,19 +1,29 @@
-// Chooses which achievements to show, handles dragging, and lets clicks pass through empty space.
+// Chooses which achievements to show, handles dragging and the settings menu, and lets clicks pass through empty space.
 import { Achievement } from "../model/Achievement.js";
 import {
     addCard,
-    cardUnderPointer,
     clearCards,
     hideMessage,
     moveCard,
     setCardDragging,
     showMessage,
 } from "../view/AchievementView.js";
+import {
+    isOverInteractable
+} from "../view/PointerHit.js";
+import {
+    hideSettings,
+    onBackClick,
+    onGearClick,
+    showSettings,
+} from "../view/SettingsView.js";
 
 const VISIBLE_COUNT = 5;
 
 let drag = null;
 let ignoringMouse = true;
+let settingsOpen = false;
+let lastPointer = null;
 
 function pickRandom(list, count) {
     const copy = list.slice();
@@ -45,18 +55,35 @@ function beginDrag(item, event) {
 }
 
 function onMouseMove(event) {
+    lastPointer = { clientX: event.clientX, clientY: event.clientY };
+    if (settingsOpen) {
+        setIgnoreMouseEvents(false);
+        return;
+    }
     if (drag) {
         moveCard(drag.item, event.clientX - drag.offsetX, event.clientY - drag.offsetY);
         return;
     }
-    setIgnoreMouseEvents(!cardUnderPointer(event));
+    setIgnoreMouseEvents(!isOverInteractable(event));
 }
 
 function onMouseUp(event) {
     if (!drag) return;
     setCardDragging(drag.item, false);
     drag = null;
-    setIgnoreMouseEvents(!cardUnderPointer(event));
+    setIgnoreMouseEvents(!isOverInteractable(event));
+}
+
+function openSettings() {
+    settingsOpen = true;
+    showSettings();
+    setIgnoreMouseEvents(false);
+}
+
+function closeSettings() {
+    settingsOpen = false;
+    hideSettings();
+    setIgnoreMouseEvents(!lastPointer || !isOverInteractable(lastPointer));
 }
 
 function showAchievements(achievements) {
@@ -73,6 +100,8 @@ function showAchievements(achievements) {
 export async function startOverlay() {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
+    onGearClick(openSettings);
+    onBackClick(closeSettings);
 
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {
