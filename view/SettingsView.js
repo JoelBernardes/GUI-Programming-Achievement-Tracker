@@ -1,33 +1,34 @@
-// Controls visibility and click events for the gear and back-arrow buttons.
-function gearButton() {
-    return document.getElementById("settings-button");
+// Draws the settings menu and reports gear and back clicks.
+function menu() {
+    return document.getElementById("settings-menu");
+}
+
+function gear() {
+    return document.getElementById("settings-gear");
 }
 
 function backButton() {
-    return document.getElementById("back-button");
+    return document.getElementById("settings-back");
 }
 
-/**
- * Update overlay button visibility and edit-mode styling for the given mode.
- */
-export function setSettingsModeView(mode) {
-    document.body.classList.toggle("edit-mode", mode === "edit");
-    gearButton().hidden = mode !== "edit";
-    backButton().hidden = mode !== "settings";
+export function showSettings() {
+    menu().hidden = false;
 }
 
-/**
- * Attach click handlers to the gear and back-arrow buttons.
- */
-export function bindSettingsButtons(onGearClick, onBackClick) {
-    gearButton().addEventListener("click", onGearClick);
-    backButton().addEventListener("click", onBackClick);
+export function hideSettings() {
+    menu().hidden = true;
 }
 
-/**
- * Return the visible settings or back button under the pointer, if any.
- */
-export function settingsButtonUnderPointer(event) {
-    const target = document.elementFromPoint(event.clientX, event.clientY);
-    return target ? target.closest("#settings-button, #back-button") : null;
+export function onGearClick(handler) {
+    gear().addEventListener("click", (event) => {
+        event.stopPropagation();
+        handler();
+    });
+}
+
+export function onBackClick(handler) {
+    backButton().addEventListener("click", (event) => {
+        event.stopPropagation();
+        handler();
+    });
 }

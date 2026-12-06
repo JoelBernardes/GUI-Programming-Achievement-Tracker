@@ -80,6 +80,74 @@
             color: #a0a0a0;
         }
 
+        #settings-gear {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border: none;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            color: #ffffff;
+            font-size: 30px;
+            line-height: 1;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #settings-menu {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        #settings-menu[hidden] {
+            display: none;
+        }
+
+        #settings-panel {
+            width: 220px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            background: rgba(20, 22, 28, 0.78);
+            box-sizing: border-box;
+        }
+
+        #settings-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        #settings-placeholder {
+            margin: 2px 0 0;
+            font-size: 12px;
+            color: #c4c4c4;
+        }
+
+        #settings-back {
+            margin-top: 6px;
+            padding: 4px 10px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #f2f2f2;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
         #empty-message {
             position: absolute;
             top: 16px;
@@ -134,18 +202,14 @@
 <body>
 <ul id="achievement-list"></ul>
 <p id="empty-message">Loading achievements from Steam...</p>
-<button id="settings-button" class="overlay-icon-button" type="button" aria-label="Open settings" hidden>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3"></circle>
-        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-    </svg>
-</button>
-<button id="back-button" class="overlay-icon-button" type="button" aria-label="Back to overlay" hidden>
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-    </svg>
-</button>
+<button id="settings-gear" class="interactive">&#9881;</button>
+<div id="settings-menu" class="interactive" hidden>
+    <div id="settings-panel">
+        <h1 id="settings-title">Settings settings settings</h1>
+        <p id="settings-placeholder">Settings will go here when we add them :3.</p>
+        <button id="settings-back" class="interactive">Back</button>
+    </div>
+</div>
 <script type="module" src="controller/OverlayController.js"></script>
 </body>
 </html>
