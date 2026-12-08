@@ -8,7 +8,7 @@ import SteamAPI, {UserAchievement} from 'steamapi';
 // Boen's: 76561198307710747
 
 export const steamConfig = {
-    key: '73E540E99C9AF0479213F044ED3075D2',
+    key: 'insert here',
     userCode: '76561198441233409',
     gameCode: 0,
 }
