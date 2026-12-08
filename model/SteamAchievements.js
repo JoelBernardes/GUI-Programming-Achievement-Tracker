@@ -8,10 +8,10 @@ function safeError(error) {
 
 export async function loadUncompletedAchievements() {
     try {
-        const [userAchievements, schema] = await steam.getUserAchievements(
-            steamConfig.userCode,
-            steamConfig.gameCode
-        );
+        const [userAchievements, schema] = await Promise.all([
+            steam.getUserAchievements(steamConfig.userCode, steamConfig.gameCode),
+            steam.getGameSchema(steamConfig.gameCode),
+        ]);
         const locked = new Set(
             userAchievements.achievements.filter((a) => !a.unlocked).map((a) => a.name)
         );

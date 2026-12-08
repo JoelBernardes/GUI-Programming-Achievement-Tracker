@@ -1,6 +1,7 @@
 import SteamAPI, {UserAchievement} from 'steamapi';
 
 // Joel's: 76561198441233409
+// Bowen's: 76561198307710747
 // peak number: 3527290
 export const steamConfig = {
     key: 'insert here',
