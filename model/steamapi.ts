@@ -8,9 +8,9 @@ import SteamAPI, {UserAchievement} from 'steamapi';
 // Boen's: 76561198307710747
 
 export const steamConfig = {
-    key: '657619F73FA37589CF176119E643CE62',
-    userCode: '76561199223672177',
-    gameCode: 2379780,
+    key: '73E540E99C9AF0479213F044ED3075D2',
+    userCode: '76561198441233409',
+    gameCode: 0,
 }
 
 const steam = new SteamAPI(steamConfig.key);
@@ -26,6 +26,12 @@ steam.getUserSummary(steamConfig.userCode).then(summary => {
             console.log("User is not currently playing a game.");
         } else {
             console.log("User is currently playing " + summary.gameName);
+            if (typeof summary.gameID === "number") {
+                steamConfig.gameCode = summary.gameID;
+            }
+            else {
+                console.error("Issue with getting the game code :(");
+            }
         }
     } else {
         console.log("User's profile is private.");
