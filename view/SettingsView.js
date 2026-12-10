@@ -1,6 +1,10 @@
-// Draws the settings menu and reports gear and back clicks.
+// Draws the settings menu and edit toolbar state.
 function menu() {
     return document.getElementById("settings-menu");
+}
+
+function toolbar() {
+    return document.getElementById("edit-toolbar");
 }
 
 function gear() {
@@ -9,6 +13,11 @@ function gear() {
 
 function backButton() {
     return document.getElementById("settings-back");
+}
+
+export function setEditModeView(isEditMode) {
+    document.body.classList.toggle("edit-mode", isEditMode);
+    toolbar().hidden = !isEditMode;
 }
 
 export function showSettings() {

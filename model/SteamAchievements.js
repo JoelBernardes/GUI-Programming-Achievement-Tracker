@@ -24,6 +24,7 @@ export async function loadUncompletedAchievements() {
                 currentProgress: 0,
                 requiredProgress: null,
                 isComplete: false,
+                isCustom: false,
             }));
         return { game: userAchievements.game, achievements };
     } catch (error) {
