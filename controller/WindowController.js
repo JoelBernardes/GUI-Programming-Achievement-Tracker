@@ -45,14 +45,6 @@ export function registerIpc() {
             }
         }
     });
-    ipcMain.handle("load-achievements", async () => {
-        const result = await loadUncompletedAchievements(rootDir);
-        if (result.error) {
-            return { error: result.error };
-        }
-        const achievements = mergeSteamAndCustomAchievements(rootDir, result.achievements);
-        return { game: result.game, achievements };
-    });
     ipcMain.handle("create-custom-achievement", (_event, payload) => {
         try {
             const achievement = addCustomAchievement(rootDir, payload || {});
