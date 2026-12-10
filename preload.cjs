@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("achievementApi", {
     },
     logout() {
         return ipcRenderer.invoke("logout");
+    },
     createCustomAchievement(data) {
         return ipcRenderer.invoke("create-custom-achievement", data);
     },
@@ -30,10 +31,11 @@ contextBridge.exposeInMainWorld("achievementApi", {
     },
     setTypingEnabled(enabled) {
         ipcRenderer.send("set-typing-enabled", enabled);
+    },
     setWindowFocusable(focusable) {
         ipcRenderer.send("set-window-focusable", focusable);
     },
     onEditModeChanged(callback) {
         ipcRenderer.on("edit-mode-changed", (_event, isEditing) => callback(isEditing));
-    },
+    }
 });

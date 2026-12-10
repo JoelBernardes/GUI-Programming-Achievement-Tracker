@@ -17,6 +17,7 @@ function backButton() {
 
 function logoutButton() {
     return document.getElementById("settings-logout");
+}
 export function setEditModeView(isEditMode) {
     document.body.classList.toggle("edit-mode", isEditMode);
     toolbar().hidden = !isEditMode;
