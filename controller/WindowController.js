@@ -3,11 +3,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
+import {
+    addCustomAchievement,
+    completeCustomAchievement,
+    deleteStoredAchievement,
+    mergeSteamAndCustomAchievements,
+    updateCustomAchievement,
+} from "../model/UserDataStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
+let isEditMode = false;
 
 export function registerIpc() {
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -16,7 +24,48 @@ export function registerIpc() {
             win.setIgnoreMouseEvents(ignore, { forward: true });
         }
     });
-    ipcMain.handle("load-achievements", () => loadUncompletedAchievements(rootDir));
+    ipcMain.on("set-window-focusable", (event, focusable) => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (win && !win.isDestroyed()) {
+            const shouldFocus = Boolean(focusable);
+            win.setFocusable(shouldFocus);
+            if (shouldFocus) {
+                win.focus();
+            }
+        }
+    });
+    ipcMain.handle("load-achievements", async () => {
+        const result = await loadUncompletedAchievements(rootDir);
+        if (result.error) {
+            return { error: result.error };
+        }
+        const achievements = mergeSteamAndCustomAchievements(rootDir, result.achievements);
+        return { game: result.game, achievements };
+    });
+    ipcMain.handle("create-custom-achievement", (_event, payload) => {
+        try {
+            const achievement = addCustomAchievement(rootDir, payload || {});
+            return { achievement };
+        } catch (error) {
+            return { error: error?.message || String(error) };
+        }
+    });
+    ipcMain.handle("delete-achievement", (_event, payload) => {
+        deleteStoredAchievement(rootDir, payload || {});
+        return { ok: true };
+    });
+    ipcMain.handle("complete-custom-achievement", (_event, payload) => {
+        const achievement = completeCustomAchievement(rootDir, payload || {});
+        return { achievement };
+    });
+    ipcMain.handle("update-custom-achievement", (_event, payload) => {
+        try {
+            const achievement = updateCustomAchievement(rootDir, payload || {});
+            return { achievement };
+        } catch (error) {
+            return { error: error?.message || String(error) };
+        }
+    });
 }
 
 export function createOverlayWindow() {
@@ -45,10 +94,10 @@ export function createOverlayWindow() {
 
 export function toggleEditor() {
     if (!editorWindow || editorWindow.isDestroyed()) return;
-    if (editorWindow.isVisible()) {
-        editorWindow.hide();
-        return;
+    isEditMode = !isEditMode;
+    if (!isEditMode) {
+        editorWindow.setFocusable(false);
+        editorWindow.setIgnoreMouseEvents(true, { forward: true });
     }
-    editorWindow.show();
-    editorWindow.setAlwaysOnTop(true, "screen-saver");
+    editorWindow.webContents.send("edit-mode-changed", isEditMode);
 }

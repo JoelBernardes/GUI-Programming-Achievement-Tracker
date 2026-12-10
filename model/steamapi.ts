@@ -1,19 +1,15 @@
 import SteamAPI, {UserAchievement} from 'steamapi';
 
-// Balatro code: 2379780
-// Peak code: 3527290
-
 // Joel's: 76561198441233409
-// Dani's: 76561199223672177
-// Boen's: 76561198307710747
-
+// Bowen's: 76561198307710747
+// peak number: 3527290
 export const steamConfig = {
     key: 'insert here',
-    userCode: '76561198441233409',
-    gameCode: 0,
-}
+    userCode: 'insert here',
+    gameCode: 3527290,
+};
 
-const steam = new SteamAPI(steamConfig.key);
+export const steam = new SteamAPI(steamConfig.key);
 
 // steam.resolve('https://steamcommunity.com/id/NintendoBoss').then(id => {
 //     console.log(id);
