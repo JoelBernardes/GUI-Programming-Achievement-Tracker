@@ -3,19 +3,38 @@ import { Achievement } from "../model/Achievement.js";
 import {
     addCard,
     clearCards,
+    clearCustomCardHoverTabs,
+    getNextAvailableSlot,
+    getVisibleCardCount,
     hideMessage,
     moveCard,
+    removeCard,
+    setCardCompleted,
     setCardDragging,
+    setOverlayContentVisible,
     showMessage,
+    updateCardContent,
+    updateCustomCardHoverTabs,
 } from "../view/AchievementView.js";
 import {
-    isOverInteractable
-} from "../view/PointerHit.js";
+    getCustomAchievementFormValues,
+    hideCreateModal,
+    isPointerOverTrash,
+    onAddClick,
+    onCancelCustomClick,
+    onSaveCustomClick,
+    setAddButtonDisabled,
+    setTrashHighlighted,
+    showCreateModal,
+    showFormError,
+} from "../view/CustomAchievementView.js";
+import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
     onBackClick,
     onGearClick,
     onLogoutClick,
+    setEditModeView,
     showSettings,
 } from "../view/SettingsView.js";
 import {
@@ -30,8 +49,12 @@ const VISIBLE_COUNT = 5;
 
 let drag = null;
 let ignoringMouse = true;
+let isEditMode = false;
 let settingsOpen = false;
 let loginOpen = false;
+let createModalOpen = false;
+let editingTarget = null;
+let hasMessage = false;
 let lastPointer = null;
 
 function pickRandom(list, count) {
@@ -45,22 +68,93 @@ function pickRandom(list, count) {
     return copy.slice(0, count);
 }
 
+function toAchievementModel(data) {
+    return new Achievement(
+        data.id,
+        data.name,
+        data.description,
+        data.currentProgress,
+        data.requiredProgress,
+        data.isComplete,
+        Boolean(data.isCustom)
+    );
+}
+
 function setIgnoreMouseEvents(ignore) {
     if (ignore === ignoringMouse) return;
     ignoringMouse = ignore;
     window.achievementApi.setIgnoreMouseEvents(ignore);
 }
 
-function beginDrag(item, event) {
+function updateMousePassThrough(point) {
+    if (settingsOpen || createModalOpen || drag) {
+        setIgnoreMouseEvents(false);
+        return;
+    }
+    if (!point) {
+        setIgnoreMouseEvents(true);
+        return;
+    }
+    if (!isEditMode) {
+        setIgnoreMouseEvents(!isOverCompleteTab(point));
+        return;
+    }
+    setIgnoreMouseEvents(!isOverInteractable(point));
+}
+
+function refreshAddButton() {
+    setAddButtonDisabled(getVisibleCardCount() >= VISIBLE_COUNT);
+}
+
+function syncOverlayVisibility() {
+    const modalOpen = settingsOpen || createModalOpen;
+    setOverlayContentVisible(!modalOpen, !modalOpen && hasMessage);
+}
+
+function setEditMode(nextEditMode) {
+    isEditMode = Boolean(nextEditMode);
+    if (!isEditMode) {
+        if (drag) {
+            setCardDragging(drag.item, false);
+            drag = null;
+        }
+        setTrashHighlighted(false);
+        if (settingsOpen) {
+            settingsOpen = false;
+            hideSettings();
+        }
+        if (createModalOpen) {
+            createModalOpen = false;
+            hideCreateModal();
+            window.achievementApi.setWindowFocusable(false);
+        }
+        syncOverlayVisibility();
+    }
+    setEditModeView(isEditMode);
+    updateMousePassThrough(lastPointer);
+}
+
+function beginDrag(item, achievement, event) {
+    if (!isEditMode || settingsOpen || createModalOpen) return;
     const rect = item.getBoundingClientRect();
     drag = {
         item,
+        achievement,
         offsetX: event.clientX - rect.left,
         offsetY: event.clientY - rect.top,
     };
+    clearCustomCardHoverTabs();
     setCardDragging(item, true);
     setIgnoreMouseEvents(false);
     event.preventDefault();
+}
+
+async function completeCustom(item, achievement) {
+    if (drag || settingsOpen || createModalOpen || achievement.checkCompletion()) return;
+    achievement.isComplete = true;
+    setCardCompleted(item, true);
+    await window.achievementApi.completeCustomAchievement({ id: achievement.id });
+    updateMousePassThrough(lastPointer);
 }
 
 function onMouseMove(event) {
@@ -71,39 +165,183 @@ function onMouseMove(event) {
     }
     if (drag) {
         moveCard(drag.item, event.clientX - drag.offsetX, event.clientY - drag.offsetY);
+        setTrashHighlighted(isPointerOverTrash(event.clientX, event.clientY));
+        setIgnoreMouseEvents(false);
         return;
     }
-    setIgnoreMouseEvents(!isOverInteractable(event));
+    updateCustomCardHoverTabs(
+        event.clientX,
+        event.clientY,
+        !settingsOpen && !createModalOpen
+    );
+    updateMousePassThrough(lastPointer);
 }
 
-function onMouseUp(event) {
+async function onMouseUp(event) {
     if (!drag) return;
-    setCardDragging(drag.item, false);
+    const { item, achievement } = drag;
+    const shouldDelete = isPointerOverTrash(event.clientX, event.clientY);
+
+    setCardDragging(item, false);
+    setTrashHighlighted(false);
     drag = null;
-    setIgnoreMouseEvents(!isOverInteractable(event));
+
+    if (shouldDelete) {
+        removeCard(item);
+        refreshAddButton();
+        if (getVisibleCardCount() === 0) {
+            showMessage("No achievements shown. Click + to create a custom achievement.");
+            hasMessage = true;
+            syncOverlayVisibility();
+        }
+        await window.achievementApi.deleteAchievement({
+            id: achievement.id,
+            isCustom: achievement.isCustom,
+        });
+    }
+
+    updateMousePassThrough(event);
 }
 
 function openSettings() {
+    if (!isEditMode || createModalOpen) return;
     settingsOpen = true;
+    clearCustomCardHoverTabs();
     showSettings();
+    syncOverlayVisibility();
     setIgnoreMouseEvents(false);
 }
 
 function closeSettings() {
     settingsOpen = false;
     hideSettings();
-    setIgnoreMouseEvents(!lastPointer || !isOverInteractable(lastPointer));
+    syncOverlayVisibility();
+    updateMousePassThrough(lastPointer);
+}
+
+function openCreateModal() {
+    if (!isEditMode || settingsOpen || getVisibleCardCount() >= VISIBLE_COUNT) return;
+    editingTarget = null;
+    createModalOpen = true;
+    clearCustomCardHoverTabs();
+    syncOverlayVisibility();
+    window.achievementApi.setWindowFocusable(true);
+    showCreateModal();
+    setIgnoreMouseEvents(false);
+}
+
+function openEditModal(item, achievement) {
+    if (!achievement.isCustom || achievement.checkCompletion()) return;
+    if (drag || settingsOpen || createModalOpen) return;
+    editingTarget = { item, achievement };
+    createModalOpen = true;
+    clearCustomCardHoverTabs();
+    syncOverlayVisibility();
+    window.achievementApi.setWindowFocusable(true);
+    showCreateModal({
+        title: achievement.name,
+        description: achievement.description,
+    });
+    setIgnoreMouseEvents(false);
+}
+
+function closeCreateModal() {
+    editingTarget = null;
+    createModalOpen = false;
+    hideCreateModal();
+    window.achievementApi.setWindowFocusable(false);
+    syncOverlayVisibility();
+    updateMousePassThrough(lastPointer);
+}
+
+async function saveCustomAchievement() {
+    const { title, description } = getCustomAchievementFormValues();
+    if (!title.trim()) {
+        showFormError("Please enter a title for the achievement.");
+        return;
+    }
+
+    if (editingTarget) {
+        if (editingTarget.achievement.checkCompletion()) {
+            showFormError("Completed custom achievements cannot be modified.");
+            return;
+        }
+        const result = await window.achievementApi.updateCustomAchievement({
+            id: editingTarget.achievement.id,
+            title,
+            description,
+        });
+        if (result.error) {
+            showFormError(result.error);
+            return;
+        }
+        editingTarget.achievement.name = result.achievement.name;
+        editingTarget.achievement.description = result.achievement.description;
+        updateCardContent(editingTarget.item, editingTarget.achievement);
+        closeCreateModal();
+        return;
+    }
+
+    if (getVisibleCardCount() >= VISIBLE_COUNT) {
+        showFormError("Maximum of 5 achievements reached. Delete one first.");
+        return;
+    }
+
+    const result = await window.achievementApi.createCustomAchievement({
+        title,
+        description,
+    });
+    if (result.error) {
+        showFormError(result.error);
+        return;
+    }
+
+    const created = toAchievementModel(result.achievement);
+    const slot = getNextAvailableSlot(VISIBLE_COUNT);
+    addCard(created, slot, beginDrag, completeCustom, openEditModal);
+
+    hideMessage();
+    hasMessage = false;
+    refreshAddButton();
+    closeCreateModal();
+}
+
+function onKeyDown(event) {
+    if (event.key !== "Escape") return;
+    if (createModalOpen) {
+        closeCreateModal();
+    } else if (settingsOpen) {
+        closeSettings();
+    }
 }
 
 function showAchievements(achievements) {
     achievements.forEach((achievement) => achievement.getProgressPercentage());
-    const uncompleted = achievements.filter((achievement) => !achievement.checkCompletion());
+    const custom = achievements.filter((achievement) => achievement.isCustom);
+    const steam = achievements.filter(
+        (achievement) => !achievement.isCustom && !achievement.checkCompletion()
+    );
+
+    const visible = [
+        ...custom.slice(0, VISIBLE_COUNT),
+        ...pickRandom(steam, Math.max(0, VISIBLE_COUNT - custom.length)),
+    ];
+
     clearCards();
-    pickRandom(uncompleted, VISIBLE_COUNT).forEach((achievement, index) => {
-        addCard(achievement, index, beginDrag);
+    visible.forEach((achievement, index) => {
+        addCard(achievement, index, beginDrag, completeCustom, openEditModal);
     });
-    if (uncompleted.length === 0) showMessage("All achievements completed!");
-    else hideMessage();
+
+    if (visible.length === 0) {
+        showMessage("All achievements completed!");
+        hasMessage = true;
+    } else {
+        hideMessage();
+        hasMessage = false;
+    }
+
+    refreshAddButton();
+    syncOverlayVisibility();
 }
 
 function openLogin() {
@@ -145,6 +383,9 @@ async function logout() {
 export async function startOverlay() {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mouseleave", clearCustomCardHoverTabs);
+    window.achievementApi.onEditModeChanged(setEditMode);
     onGearClick(openSettings);
     onBackClick(closeSettings);
     onLogoutClick(logout);
@@ -156,23 +397,22 @@ export async function startOverlay() {
         openLogin();
     }
 }
+    onAddClick(openCreateModal);
+    onSaveCustomClick(saveCustomAchievement);
+    onCancelCustomClick(closeCreateModal);
+
+    setEditMode(false);
 
 async function loadAchievements() {
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {
         showMessage(payload.error);
+        hasMessage = true;
+        refreshAddButton();
+        syncOverlayVisibility();
         return;
     }
-    showAchievements(payload.achievements.map((achievement) =>
-        new Achievement(
-            achievement.id,
-            achievement.name,
-            achievement.description,
-            achievement.currentProgress,
-            achievement.requiredProgress,
-            achievement.isComplete
-        )
-    ));
+    showAchievements(payload.achievements.map(toAchievementModel));
 }
 
 startOverlay();

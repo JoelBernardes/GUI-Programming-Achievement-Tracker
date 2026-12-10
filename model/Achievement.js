@@ -1,5 +1,13 @@
 export class Achievement {
-    constructor(id, name, description, currentProgress = 0, requiredProgress = null, isComplete = false) {
+    constructor(
+        id,
+        name,
+        description,
+        currentProgress = 0,
+        requiredProgress = null,
+        isComplete = false,
+        isCustom = false
+    ) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -8,6 +16,19 @@ export class Achievement {
         this.requiredProgress = requiredProgress;
 
         this.isComplete = isComplete;
+        this.isCustom = Boolean(isCustom);
+    }
+
+    toJSON() {
+        return {
+            id: this.id,
+            name: this.name,
+            description: this.description,
+            currentProgress: this.currentProgress,
+            requiredProgress: this.requiredProgress,
+            isComplete: this.isComplete,
+            isCustom: this.isCustom,
+        };
     }
 
     hasProgression() {
