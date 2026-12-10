@@ -1,13 +1,12 @@
 // Loads uncompleted achievements from Steam using the key and ids in steamapi.ts.
-import { steam, steamConfig} from "./steamapi.ts";
-
-function safeError(error) {
-    const message = error && error.message ? error.message : String(error);
-    return message.replace(/[0-9A-Fa-f]{32}/g, "[key]");
-}
+import SteamAPI from "steamapi";
+import fs from "node:fs";
+import path from "node:path";
+import {steamConfig} from "./steamapi.ts";
 
 export async function loadUncompletedAchievements() {
     try {
+        const steam = new SteamAPI(steamConfig.key);
         const [userAchievements, schema] = await Promise.all([
             steam.getUserAchievements(steamConfig.userCode, steamConfig.gameCode),
             steam.getGameSchema(steamConfig.gameCode),
@@ -28,6 +27,6 @@ export async function loadUncompletedAchievements() {
             }));
         return { game: userAchievements.game, achievements };
     } catch (error) {
-        return { error: safeError(error) };
+        // return { error: safeError(error) };
     }
 }

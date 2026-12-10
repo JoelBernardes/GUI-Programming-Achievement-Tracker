@@ -22,6 +22,12 @@ steam.getUserSummary(steamConfig.userCode).then(summary => {
             console.log("User is not currently playing a game.");
         } else {
             console.log("User is currently playing " + summary.gameName);
+            if (typeof summary.gameID !== "undefined") {
+                steamConfig.gameCode = summary.gameID;
+            }
+            else {
+                console.error("Issue with getting the game code :(");
+            }
         }
     } else {
         console.log("User's profile is private.");
