@@ -4,8 +4,8 @@ import SteamAPI, {UserAchievement} from 'steamapi';
 // Bowen's: 76561198307710747
 // peak number: 3527290
 export const steamConfig = {
-    key: 'insert here',
-    userCode: 'insert here',
+    key: '657619F73FA37589CF176119E643CE62',
+    userCode: '76561198441233409',
     gameCode: 3527290,
 };
 
