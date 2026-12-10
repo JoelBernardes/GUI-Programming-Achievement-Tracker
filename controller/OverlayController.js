@@ -1,4 +1,4 @@
-// Chooses which achievements to show, handles dragging and the settings menu, and lets clicks pass through empty space.
+// Shows the login screen when Steam details are missing, chooses which achievements to show, handles dragging and the settings menu, and lets clicks pass through empty space.
 import { Achievement } from "../model/Achievement.js";
 import {
     addCard,
@@ -15,14 +15,23 @@ import {
     hideSettings,
     onBackClick,
     onGearClick,
+    onLogoutClick,
     showSettings,
 } from "../view/SettingsView.js";
+import {
+    hideLogin,
+    onLoginSubmit,
+    setLoginBusy,
+    showLogin,
+    showLoginError,
+} from "../view/LoginView.js";
 
 const VISIBLE_COUNT = 5;
 
 let drag = null;
 let ignoringMouse = true;
 let settingsOpen = false;
+let loginOpen = false;
 let lastPointer = null;
 
 function pickRandom(list, count) {
@@ -56,7 +65,7 @@ function beginDrag(item, event) {
 
 function onMouseMove(event) {
     lastPointer = { clientX: event.clientX, clientY: event.clientY };
-    if (settingsOpen) {
+    if (settingsOpen || loginOpen) {
         setIgnoreMouseEvents(false);
         return;
     }
@@ -97,12 +106,58 @@ function showAchievements(achievements) {
     else hideMessage();
 }
 
+function openLogin() {
+    loginOpen = true;
+    settingsOpen = false;
+    hideSettings();
+    clearCards();
+    hideMessage();
+    showLogin();
+    setIgnoreMouseEvents(false);
+    window.achievementApi.setTypingEnabled(true);
+}
+
+function closeLogin() {
+    loginOpen = false;
+    hideLogin();
+    window.achievementApi.setTypingEnabled(false);
+    setIgnoreMouseEvents(!lastPointer || !isOverInteractable(lastPointer));
+}
+
+async function submitLogin(userCode, key) {
+    setLoginBusy(true);
+    const result = await window.achievementApi.login(userCode, key);
+    if (result.error) {
+        setLoginBusy(false);
+        showLoginError(result.error);
+        return;
+    }
+    closeLogin();
+    showMessage("Loading achievements from Steam...");
+    await loadAchievements();
+}
+
+async function logout() {
+    await window.achievementApi.logout();
+    openLogin();
+}
+
 export async function startOverlay() {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
     onGearClick(openSettings);
     onBackClick(closeSettings);
+    onLogoutClick(logout);
+    onLoginSubmit(submitLogin);
 
+    if (await window.achievementApi.hasCredentials()) {
+        await loadAchievements();
+    } else {
+        openLogin();
+    }
+}
+
+async function loadAchievements() {
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {
         showMessage(payload.error);

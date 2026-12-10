@@ -1,4 +1,4 @@
-// Draws the settings menu and reports gear and back clicks.
+// Draws the settings menu and reports gear, back, and log out clicks.
 function menu() {
     return document.getElementById("settings-menu");
 }
@@ -9,6 +9,10 @@ function gear() {
 
 function backButton() {
     return document.getElementById("settings-back");
+}
+
+function logoutButton() {
+    return document.getElementById("settings-logout");
 }
 
 export function showSettings() {
@@ -28,6 +32,13 @@ export function onGearClick(handler) {
 
 export function onBackClick(handler) {
     backButton().addEventListener("click", (event) => {
+        event.stopPropagation();
+        handler();
+    });
+}
+
+export function onLogoutClick(handler) {
+    logoutButton().addEventListener("click", (event) => {
         event.stopPropagation();
         handler();
     });

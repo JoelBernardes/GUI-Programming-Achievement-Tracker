@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
+import { hasCredentials, login, logout } from "../model/SteamLogin.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -16,7 +17,16 @@ export function registerIpc() {
             win.setIgnoreMouseEvents(ignore, { forward: true });
         }
     });
+    ipcMain.on("set-typing-enabled", (event, enabled) => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (!win || win.isDestroyed()) return;
+        win.setFocusable(enabled);
+        if (enabled) win.focus();
+    });
     ipcMain.handle("load-achievements", () => loadUncompletedAchievements(rootDir));
+    ipcMain.handle("has-credentials", () => hasCredentials());
+    ipcMain.handle("login", (event, userCode, key) => login(userCode, key));
+    ipcMain.handle("logout", () => logout());
 }
 
 export function createOverlayWindow() {
