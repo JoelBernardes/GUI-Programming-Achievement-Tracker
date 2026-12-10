@@ -1,4 +1,4 @@
-// Chooses which achievements to show, handles edit mode, drag-to-trash deletion, custom creation, and click-through.
+// Shows the login screen when Steam details are missing, chooses which achievements to show, handles dragging and the settings menu, and lets clicks pass through empty space.
 import { Achievement } from "../model/Achievement.js";
 import {
     addCard,
@@ -33,9 +33,17 @@ import {
     hideSettings,
     onBackClick,
     onGearClick,
+    onLogoutClick,
     setEditModeView,
     showSettings,
 } from "../view/SettingsView.js";
+import {
+    hideLogin,
+    onLoginSubmit,
+    setLoginBusy,
+    showLogin,
+    showLoginError,
+} from "../view/LoginView.js";
 
 const VISIBLE_COUNT = 5;
 
@@ -43,6 +51,7 @@ let drag = null;
 let ignoringMouse = true;
 let isEditMode = false;
 let settingsOpen = false;
+let loginOpen = false;
 let createModalOpen = false;
 let editingTarget = null;
 let hasMessage = false;
@@ -150,6 +159,10 @@ async function completeCustom(item, achievement) {
 
 function onMouseMove(event) {
     lastPointer = { clientX: event.clientX, clientY: event.clientY };
+    if (settingsOpen || loginOpen) {
+        setIgnoreMouseEvents(false);
+        return;
+    }
     if (drag) {
         moveCard(drag.item, event.clientX - drag.offsetX, event.clientY - drag.offsetY);
         setTrashHighlighted(isPointerOverTrash(event.clientX, event.clientY));
@@ -331,6 +344,42 @@ function showAchievements(achievements) {
     syncOverlayVisibility();
 }
 
+function openLogin() {
+    loginOpen = true;
+    settingsOpen = false;
+    hideSettings();
+    clearCards();
+    hideMessage();
+    showLogin();
+    setIgnoreMouseEvents(false);
+    window.achievementApi.setTypingEnabled(true);
+}
+
+function closeLogin() {
+    loginOpen = false;
+    hideLogin();
+    window.achievementApi.setTypingEnabled(false);
+    setIgnoreMouseEvents(!lastPointer || !isOverInteractable(lastPointer));
+}
+
+async function submitLogin(userCode, key) {
+    setLoginBusy(true);
+    const result = await window.achievementApi.login(userCode, key);
+    if (result.error) {
+        setLoginBusy(false);
+        showLoginError(result.error);
+        return;
+    }
+    closeLogin();
+    showMessage("Loading achievements from Steam...");
+    await loadAchievements();
+}
+
+async function logout() {
+    await window.achievementApi.logout();
+    openLogin();
+}
+
 export async function startOverlay() {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
@@ -339,12 +388,22 @@ export async function startOverlay() {
     window.achievementApi.onEditModeChanged(setEditMode);
     onGearClick(openSettings);
     onBackClick(closeSettings);
+    onLogoutClick(logout);
+    onLoginSubmit(submitLogin);
+
+    if (await window.achievementApi.hasCredentials()) {
+        await loadAchievements();
+    } else {
+        openLogin();
+    }
+}
     onAddClick(openCreateModal);
     onSaveCustomClick(saveCustomAchievement);
     onCancelCustomClick(closeCreateModal);
 
     setEditMode(false);
 
+async function loadAchievements() {
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {
         showMessage(payload.error);
