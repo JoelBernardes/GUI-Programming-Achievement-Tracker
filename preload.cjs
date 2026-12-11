@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld("achievementApi", {
     logout() {
         return ipcRenderer.invoke("logout");
     },
+    quit() {
+        ipcRenderer.send("quit-app");
+    },
     createCustomAchievement(data) {
         return ipcRenderer.invoke("create-custom-achievement", data);
     },

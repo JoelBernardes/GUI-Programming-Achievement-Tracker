@@ -457,6 +457,12 @@ export async function startOverlay() {
     onShortcutClick(startShortcutCapture);
     onLogoutClick(logout);
     onLoginSubmit(submitLogin);
+    document.querySelectorAll(".panel-close").forEach((button) => {
+        button.addEventListener("click", (event) => {
+            event.stopPropagation();
+            window.achievementApi.quit();
+        });
+    });
     showShortcut(await window.achievementApi.getShortcut());
 
     if (await window.achievementApi.hasCredentials()) {
