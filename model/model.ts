@@ -25,16 +25,13 @@ export class Model {
 
     /**
      * Create a new model.
-     * Will load data from the userdata.json, if it exists.
+     * Will load data from userdata.json, if it exists.
      */
     constructor(dataFile: string = "userdata.json") {
         this.dataFile = dataFile;
         try {
             const data = fs.readFileSync(this.dataFile, "utf8");
             const jsonData = JSON.parse(data);
-            if (jsonData === null || typeof jsonData !== "object") {
-                throw new Error("User data is not an object.");
-            }
             this.uSteamKey = jsonData.uSteamKey ?? "";
             this.uSteamImportedGames = jsonData.uSteamImportedGames;
             this.uAchievements = jsonData.uAchievements;
@@ -72,7 +69,7 @@ export class Model {
         this.save();
     }
 
-    // Move the saving feature to save everything at once here rather than saving achievements through a diff function
+    // Finished the save feature- can be changed for later usage if need be!
     save(): void {
         fs.writeFileSync(this.dataFile, JSON.stringify({
             uSteamKey: this.uSteamKey,
