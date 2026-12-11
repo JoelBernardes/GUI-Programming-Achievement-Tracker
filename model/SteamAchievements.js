@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {steamConfig} from "./steamapi.ts";
 
-export async function loadUncompletedAchievements(rootDir) {
+export async function loadUncompletedAchievements() {
     try {
         const steam = new SteamAPI(steamConfig.key);
         const [userAchievements, schema] = await Promise.all([
@@ -23,6 +23,7 @@ export async function loadUncompletedAchievements(rootDir) {
                 currentProgress: 0,
                 requiredProgress: null,
                 isComplete: false,
+                isCustom: false,
             }));
         return { game: userAchievements.game, achievements };
     } catch (error) {

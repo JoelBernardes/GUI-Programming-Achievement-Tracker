@@ -1,22 +1,15 @@
 import SteamAPI, {UserAchievement} from 'steamapi';
-// import Model from './model.ts';
-
-// Balatro code: 2379780
-// Peak code: 3527290
 
 // Joel's: 76561198441233409
-// Dani's: 76561199223672177
-// Boen's: 76561198307710747
-
-// Dani's key: 657619F73FA37589CF176119E643CE62
-
+// Bowen's: 76561198307710747
+// peak number: 3527290
 export const steamConfig = {
     key: '657619F73FA37589CF176119E643CE62',
     userCode: '76561198441233409',
     gameCode: 3527290,
-}
+};
 
-const steam = new SteamAPI(steamConfig.key);
+export const steam = new SteamAPI(steamConfig.key);
 
 // steam.resolve('https://steamcommunity.com/id/NintendoBoss').then(id => {
 //     console.log(id);
@@ -29,7 +22,7 @@ steam.getUserSummary(steamConfig.userCode).then(summary => {
             console.log("User is not currently playing a game.");
         } else {
             console.log("User is currently playing " + summary.gameName);
-            if (typeof summary.gameID === "number") {
+            if (typeof summary.gameID !== "undefined") {
                 steamConfig.gameCode = summary.gameID;
             }
             else {

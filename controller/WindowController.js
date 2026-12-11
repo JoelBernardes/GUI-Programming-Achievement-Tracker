@@ -3,18 +3,20 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
-import { Model } from "../model/model.ts";
+import { hasCredentials, login, logout } from "../model/SteamLogin.js";
+import {
+    addCustomAchievement,
+    completeCustomAchievement,
+    deleteStoredAchievement,
+    mergeSteamAndCustomAchievements,
+    updateCustomAchievement,
+} from "../model/UserDataStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
-let model = null;
-
-function getModel() {
-    if (!model) model = new Model(path.join(rootDir, "userdata.json"));
-    return model;
-}
+let isEditMode = false;
 
 export function registerIpc() {
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -23,9 +25,50 @@ export function registerIpc() {
             win.setIgnoreMouseEvents(ignore, { forward: true });
         }
     });
+    ipcMain.on("set-typing-enabled", (event, enabled) => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (!win || win.isDestroyed()) return;
+        win.setFocusable(enabled);
+        if (enabled) win.focus();
+    });
     ipcMain.handle("load-achievements", () => loadUncompletedAchievements(rootDir));
-    ipcMain.handle("load-opacity", () => getModel().uOpacity);
-    ipcMain.on("save-opacity", (event, value) => getModel().setOpacity(value));
+    ipcMain.handle("has-credentials", () => hasCredentials());
+    ipcMain.handle("login", (event, userCode, key) => login(userCode, key));
+    ipcMain.handle("logout", () => logout());
+    ipcMain.on("set-window-focusable", (event, focusable) => {
+        const win = BrowserWindow.fromWebContents(event.sender);
+        if (win && !win.isDestroyed()) {
+            const shouldFocus = Boolean(focusable);
+            win.setFocusable(shouldFocus);
+            if (shouldFocus) {
+                win.focus();
+            }
+        }
+    });
+    ipcMain.handle("create-custom-achievement", (_event, payload) => {
+        try {
+            const achievement = addCustomAchievement(rootDir, payload || {});
+            return { achievement };
+        } catch (error) {
+            return { error: error?.message || String(error) };
+        }
+    });
+    ipcMain.handle("delete-achievement", (_event, payload) => {
+        deleteStoredAchievement(rootDir, payload || {});
+        return { ok: true };
+    });
+    ipcMain.handle("complete-custom-achievement", (_event, payload) => {
+        const achievement = completeCustomAchievement(rootDir, payload || {});
+        return { achievement };
+    });
+    ipcMain.handle("update-custom-achievement", (_event, payload) => {
+        try {
+            const achievement = updateCustomAchievement(rootDir, payload || {});
+            return { achievement };
+        } catch (error) {
+            return { error: error?.message || String(error) };
+        }
+    });
 }
 
 export function createOverlayWindow() {
@@ -54,10 +97,10 @@ export function createOverlayWindow() {
 
 export function toggleEditor() {
     if (!editorWindow || editorWindow.isDestroyed()) return;
-    if (editorWindow.isVisible()) {
-        editorWindow.hide();
-        return;
+    isEditMode = !isEditMode;
+    if (!isEditMode) {
+        editorWindow.setFocusable(false);
+        editorWindow.setIgnoreMouseEvents(true, { forward: true });
     }
-    editorWindow.show();
-    editorWindow.setAlwaysOnTop(true, "screen-saver");
+    editorWindow.webContents.send("edit-mode-changed", isEditMode);
 }

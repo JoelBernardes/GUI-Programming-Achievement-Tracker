@@ -1,17 +1,41 @@
-// Lets the page ask the main process to load achievements and control mouse clicks.
+// Lets the page ask the main process to load achievements, log in or out, and control mouse clicks.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("achievementApi", {
     loadAchievements() {
         return ipcRenderer.invoke("load-achievements");
     },
+    hasCredentials() {
+        return ipcRenderer.invoke("has-credentials");
+    },
+    login(userCode, key) {
+        return ipcRenderer.invoke("login", userCode, key);
+    },
+    logout() {
+        return ipcRenderer.invoke("logout");
+    },
+    createCustomAchievement(data) {
+        return ipcRenderer.invoke("create-custom-achievement", data);
+    },
+    deleteAchievement(data) {
+        return ipcRenderer.invoke("delete-achievement", data);
+    },
+    completeCustomAchievement(data) {
+        return ipcRenderer.invoke("complete-custom-achievement", data);
+    },
+    updateCustomAchievement(data) {
+        return ipcRenderer.invoke("update-custom-achievement", data);
+    },
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },
-    loadOpacity() {
-        return ipcRenderer.invoke("load-opacity");
+    setTypingEnabled(enabled) {
+        ipcRenderer.send("set-typing-enabled", enabled);
     },
-    saveOpacity(value) {
-        ipcRenderer.send("save-opacity", value);
+    setWindowFocusable(focusable) {
+        ipcRenderer.send("set-window-focusable", focusable);
     },
+    onEditModeChanged(callback) {
+        ipcRenderer.on("edit-mode-changed", (_event, isEditing) => callback(isEditing));
+    }
 });

@@ -1,4 +1,4 @@
-<!-- The overlay page: card positions and appearance. -->
+<!-- The overlay page: login screen, card positions, and appearance. -->
 <!DocType html>
 <html>
 <head>
@@ -6,10 +6,6 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
     <title>Achievement Tracker App</title>
     <style>
-        :root {
-            --achievement-opacity: 0.78;
-        }
-
         html, body {
             margin: 0;
             width: 100%;
@@ -33,15 +29,36 @@
             position: absolute;
             width: 220px;
             padding: 8px 10px;
+            border: 1px solid transparent;
             border-radius: 6px;
-            background: rgba(20, 22, 28, var(--achievement-opacity));
+            background: rgba(20, 22, 28, 0.78);
             box-sizing: border-box;
-            cursor: grab;
             user-select: none;
+            transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .achievement.completed {
+            background: rgba(34, 96, 45, 0.86);
+            border-color: rgba(102, 187, 106, 0.92);
+            box-shadow: 0 0 12px rgba(76, 175, 80, 0.35);
+        }
+
+        .achievement.completed .achievement-description {
+            color: #dcedc8;
+        }
+
+        .achievement.completed .achievement-hover-tabs {
+            display: none;
+        }
+
+        body.edit-mode .achievement {
+            cursor: grab;
         }
 
         .achievement.dragging {
             cursor: grabbing;
+            opacity: 0.9;
+            z-index: 900;
         }
 
         .achievement.slot-0 { top: 16%; left: 3%; }
@@ -53,6 +70,55 @@
         .achievement-name {
             font-size: 14px;
             font-weight: 600;
+        }
+
+        .achievement-hover-tabs {
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 0 6px 6px 0;
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-6px, -50%);
+            transition: opacity 0.14s ease, transform 0.14s ease;
+        }
+
+        .achievement.show-complete-tab .achievement-hover-tabs {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(0, -50%);
+        }
+
+        .achievement-tab-button {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border: none;
+            background: rgba(20, 22, 28, 0.88);
+            color: #c4c4c4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .achievement-tab-button + .achievement-tab-button {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .achievement-complete-tab:hover {
+            background: rgba(76, 175, 80, 0.9);
+            color: #ffffff;
+        }
+
+        .achievement-edit-tab:hover {
+            background: rgba(66, 133, 244, 0.9);
+            color: #ffffff;
         }
 
         .achievement-description {
@@ -84,75 +150,233 @@
             color: #a0a0a0;
         }
 
-        #settings-gear {
+        #edit-toolbar {
             position: fixed;
             top: 16px;
             left: 16px;
             z-index: 1000;
             display: flex;
             align-items: center;
-            justify-content: center;
+            gap: 8px;
+        }
+
+        .overlay-icon-button {
             width: 40px;
             height: 40px;
             padding: 0;
-            border: none;
-            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid transparent;
             border-radius: 6px;
+            background: rgba(20, 22, 28, 0.78);
             color: #ffffff;
-            font-size: 30px;
-            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
             user-select: none;
+            transition: background 0.12s ease, transform 0.12s ease, border-color 0.12s ease;
         }
 
-        #settings-menu {
+        .overlay-icon-button:hover:not(:disabled) {
+            background: rgba(34, 38, 48, 0.92);
+        }
+
+        .overlay-icon-button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        #trash-button.trash-active {
+            background: rgba(211, 47, 47, 0.9);
+            border-color: #ff8a80;
+            transform: scale(1.08);
+        }
+
+        .modal-backdrop {
             position: fixed;
             inset: 0;
             z-index: 1001;
             display: flex;
             align-items: center;
             justify-content: center;
-            background: rgba(0, 0, 0, 0.3);
+            background: rgba(0, 0, 0, 0.35);
         }
 
-        #settings-menu[hidden] {
-            display: none;
-        }
-
-        #settings-panel {
-            width: 220px;
-            padding: 8px 10px;
-            border-radius: 6px;
-            background: rgba(20, 22, 28, 0.78);
+        .modal-panel {
+            width: 280px;
+            padding: 14px 16px;
+            border-radius: 8px;
+            background: rgba(20, 22, 28, 0.92);
             box-sizing: border-box;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
         }
 
-        #settings-title {
+        #settings-title,
+        #create-achievement-title {
             margin: 0;
             font-size: 14px;
             font-weight: 600;
         }
 
-        #settings-opacity-row {
-            margin-top: 6px;
-        }
-
-        #settings-opacity-label {
-            display: block;
+        #settings-placeholder {
+            margin: 6px 0 0;
             font-size: 12px;
             color: #c4c4c4;
         }
 
-        #settings-opacity-slider {
+        .modal-label {
+            display: block;
+            margin-top: 10px;
+            margin-bottom: 4px;
+            font-size: 12px;
+            color: #d0d0d0;
+        }
+
+        .modal-input {
             width: 100%;
-            margin: 4px 0 0;
+            padding: 6px 8px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f2f2f2;
+            font-family: inherit;
+            font-size: 12px;
+            box-sizing: border-box;
+            outline: none;
+        }
+
+        .modal-input:focus {
+            border-color: #4caf50;
+        }
+
+        .modal-textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        .modal-error {
+            margin: 6px 0 0;
+            font-size: 11px;
+            color: #ff8a80;
+        }
+
+        .modal-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .modal-button {
+            padding: 5px 12px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #f2f2f2;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #settings-logout {
+            margin: 6px 0 0 6px;
+            padding: 4px 10px;
+            border: none;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #f2f2f2;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 1002;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        #login-screen[hidden] {
+            display: none;
+        }
+
+        #login-panel {
+            width: 280px;
+            padding: 14px 16px;
+            border-radius: 6px;
+            background: rgba(20, 22, 28, 0.92);
+            box-sizing: border-box;
+        }
+
+        #login-title {
+            margin: 0 0 10px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .login-label {
+            display: block;
+            margin-top: 8px;
+            font-size: 12px;
+            color: #c4c4c4;
+        }
+
+        .login-input {
+            display: block;
+            width: 100%;
+            margin-top: 3px;
+            padding: 5px 7px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            background: rgba(0, 0, 0, 0.35);
+            color: #f2f2f2;
+            font-family: inherit;
+            font-size: 13px;
+            box-sizing: border-box;
+        }
+
+        #login-error {
+            margin: 8px 0 0;
+            font-size: 12px;
+            color: #ff8a80;
+        }
+
+        #login-submit {
+            margin-top: 12px;
+            width: 100%;
+            padding: 6px 10px;
+            border: none;
+            border-radius: 6px;
+            background: #4caf50;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
             cursor: pointer;
         }
 
-        #settings-placeholder {
-            margin: 2px 0 0;
-            font-size: 12px;
-            color: #c4c4c4;
+        #login-submit:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+        
+        .modal-button:hover {
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .modal-button-primary {
+            background: #4caf50;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .modal-button-primary:hover {
+            background: #5bc05f;
         }
 
         #settings-back {
@@ -180,23 +404,74 @@
             font-size: 13px;
             color: #c4c4c4;
         }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body.edit-mode #empty-message {
+            top: 66px;
+        }
     </style>
 </head>
 <body>
 <ul id="achievement-list"></ul>
 <p id="empty-message">Loading achievements from Steam...</p>
-<button id="settings-gear" class="interactive">&#9881;</button>
-<div id="settings-menu" class="interactive" hidden>
-    <div id="settings-panel">
+<div id="edit-toolbar" hidden>
+    <button id="settings-gear" class="overlay-icon-button interactive" type="button" title="Settings" aria-label="Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+    </button>
+    <button id="trash-button" class="overlay-icon-button interactive" type="button" title="Drag an achievement here to delete it" aria-label="Delete achievement">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+            <path d="M10 11v6"></path>
+            <path d="M14 11v6"></path>
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+        </svg>
+    </button>
+    <button id="add-achievement-button" class="overlay-icon-button interactive" type="button" title="Create custom achievement" aria-label="Create custom achievement">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+    </button>
+</div>
+<div id="settings-menu" class="modal-backdrop interactive" hidden>
+    <div id="settings-panel" class="modal-panel">
         <h1 id="settings-title">Settings</h1>
-        <p id="settings-placeholder">Settings</p>
-        <div id="settings-opacity-row">
-            <label id="settings-opacity-label" for="settings-opacity-slider">Card opacity</label>
-            <input id="settings-opacity-slider" class="interactive" type="range"
-                   min="0.2" max="1" step="0.01" value="0.78">
-        </div>
+        <p id="settings-placeholder">Settings will go here when we add them :3.</p>
+        <button id="settings-logout" class="interactive">Log out</button>
         <button id="settings-back" class="interactive">Back</button>
     </div>
+</div>
+<div id="create-achievement-modal" class="modal-backdrop interactive" hidden>
+    <div id="create-achievement-panel" class="modal-panel">
+        <h2 id="create-achievement-title">Create Custom Achievement</h2>
+        <label class="modal-label" for="custom-title-input">Title</label>
+        <input id="custom-title-input" class="modal-input interactive" type="text" maxlength="80" placeholder="Enter achievement title">
+        <label class="modal-label" for="custom-description-input">Description</label>
+        <textarea id="custom-description-input" class="modal-input modal-textarea interactive" rows="3" maxlength="240" placeholder="Enter achievement description"></textarea>
+        <p id="custom-form-error" class="modal-error" hidden></p>
+        <div class="modal-actions">
+            <button id="cancel-custom-achievement" class="modal-button interactive" type="button">Cancel</button>
+            <button id="save-custom-achievement" class="modal-button modal-button-primary interactive" type="button">Save</button>
+        </div>
+    </div>
+</div>
+<div id="login-screen" class="interactive" hidden>
+    <form id="login-panel">
+        <h1 id="login-title">Log in to Steam</h1>
+        <label class="login-label" for="login-steam-id">Steam ID</label>
+        <input id="login-steam-id" class="login-input" type="text" autocomplete="off" spellcheck="false">
+        <label class="login-label" for="login-api-key">Steam Web API key</label>
+        <input id="login-api-key" class="login-input" type="password" autocomplete="off">
+        <p id="login-error" hidden></p>
+        <button id="login-submit" type="submit">Log in</button>
+    </form>
 </div>
 <script type="module" src="controller/OverlayController.js"></script>
 </body>

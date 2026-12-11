@@ -1,6 +1,10 @@
-// Draws the settings menu and reports gear and back clicks.
+// Draws the settings menu and reports gear, back, and log out clicks.
 function menu() {
     return document.getElementById("settings-menu");
+}
+
+function toolbar() {
+    return document.getElementById("edit-toolbar");
 }
 
 function gear() {
@@ -11,8 +15,12 @@ function backButton() {
     return document.getElementById("settings-back");
 }
 
-function opacitySlider() {
-    return document.getElementById("settings-opacity-slider");
+function logoutButton() {
+    return document.getElementById("settings-logout");
+}
+export function setEditModeView(isEditMode) {
+    document.body.classList.toggle("edit-mode", isEditMode);
+    toolbar().hidden = !isEditMode;
 }
 
 export function showSettings() {
@@ -37,21 +45,9 @@ export function onBackClick(handler) {
     });
 }
 
-export function onOpacityChange(handler) {
-    // Have this go repeatedly so users can drag rather than clikc
-    opacitySlider().addEventListener("input", (event) => {
+export function onLogoutClick(handler) {
+    logoutButton().addEventListener("click", (event) => {
         event.stopPropagation();
-        handler(Number(event.target.value));
+        handler();
     });
-}
-
-export function onOpacityCommit(handler) {
-    opacitySlider().addEventListener("change", (event) => {
-        event.stopPropagation();
-        handler(Number(event.target.value));
-    });
-}
-
-export function setOpacityValue(value) {
-    opacitySlider().value = String(value);
 }
