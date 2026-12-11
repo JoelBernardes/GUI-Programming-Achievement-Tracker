@@ -1,4 +1,4 @@
-// Draws the settings menu and reports gear, back, and log out clicks.
+// Draws the settings menu and reports gear, back, shortcut, and log out clicks.
 function menu() {
     return document.getElementById("settings-menu");
 }
@@ -17,6 +17,38 @@ function backButton() {
 
 function logoutButton() {
     return document.getElementById("settings-logout");
+}
+
+function shortcutButton() {
+    return document.getElementById("settings-shortcut");
+}
+
+function shortcutError() {
+    return document.getElementById("settings-shortcut-error");
+}
+
+export function showShortcut(accelerator) {
+    shortcutButton().textContent = "Shortcut: " + accelerator.replace("CommandOrControl", "Ctrl");
+}
+
+export function showShortcutPrompt() {
+    shortcutButton().textContent = "Press a key... (Esc to cancel)";
+}
+
+export function showShortcutError(text) {
+    shortcutError().textContent = text;
+    shortcutError().hidden = false;
+}
+
+export function hideShortcutError() {
+    shortcutError().hidden = true;
+}
+
+export function onShortcutClick(handler) {
+    shortcutButton().addEventListener("click", (event) => {
+        event.stopPropagation();
+        handler();
+    });
 }
 export function setEditModeView(isEditMode) {
     document.body.classList.toggle("edit-mode", isEditMode);

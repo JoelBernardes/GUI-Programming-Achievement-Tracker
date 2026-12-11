@@ -31,11 +31,16 @@ import {
 import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
+    hideShortcutError,
     onBackClick,
     onGearClick,
     onLogoutClick,
+    onShortcutClick,
     setEditModeView,
     showSettings,
+    showShortcut,
+    showShortcutError,
+    showShortcutPrompt,
 } from "../view/SettingsView.js";
 import {
     hideLogin,
@@ -51,6 +56,7 @@ let drag = null;
 let ignoringMouse = true;
 let isEditMode = false;
 let settingsOpen = false;
+let capturingShortcut = false;
 let loginOpen = false;
 let createModalOpen = false;
 let editingTarget = null;
@@ -80,15 +86,15 @@ function toAchievementModel(data) {
     );
 }
 
-function setIgnoreMouseEvents(ignore) {
-    if (ignore === ignoringMouse) return;
+function setIgnoreMouseEvents(ignore, force = false) {
+    if (!force && ignore === ignoringMouse) return;
     ignoringMouse = ignore;
     window.achievementApi.setIgnoreMouseEvents(ignore);
 }
 
 function updateMousePassThrough(point) {
-    if (settingsOpen || createModalOpen || drag) {
-        setIgnoreMouseEvents(false);
+    if (settingsOpen || loginOpen || createModalOpen || drag) {
+        setIgnoreMouseEvents(false, loginOpen);
         return;
     }
     if (!point) {
@@ -132,6 +138,10 @@ function setEditMode(nextEditMode) {
     }
     setEditModeView(isEditMode);
     updateMousePassThrough(lastPointer);
+    if (loginOpen) {
+        setIgnoreMouseEvents(false, true);
+        window.achievementApi.setTypingEnabled(true);
+    }
 }
 
 function beginDrag(item, achievement, event) {
@@ -213,6 +223,7 @@ function openSettings() {
 }
 
 function closeSettings() {
+    if (capturingShortcut) finishShortcutCapture(null);
     settingsOpen = false;
     hideSettings();
     syncOverlayVisibility();
@@ -306,7 +317,61 @@ async function saveCustomAchievement() {
     closeCreateModal();
 }
 
+function toAccelerator(event) {
+    const code = event.code;
+    let key = null;
+    if (/^Key[A-Z]$/.test(code)) key = code.slice(3);
+    else if (/^Digit[0-9]$/.test(code)) key = code.slice(5);
+    else if (/^F([1-9]|1[0-2])$/.test(code)) key = code;
+    else if (/^Arrow(Up|Down|Left|Right)$/.test(code)) key = code.slice(5);
+    else if (["Space", "Tab", "Enter", "Backspace", "Delete", "Insert", "Home", "End", "PageUp", "PageDown"].includes(code)) key = code;
+    if (!key) return null;
+
+    const modifiers = [];
+    if (event.ctrlKey) modifiers.push("CommandOrControl");
+    if (event.altKey) modifiers.push("Alt");
+    if (event.shiftKey) modifiers.push("Shift");
+    if (!event.ctrlKey && !event.altKey && !/^F\d+$/.test(key)) return null;
+    return [...modifiers, key].join("+");
+}
+
+function startShortcutCapture() {
+    if (capturingShortcut) return;
+    capturingShortcut = true;
+    window.achievementApi.pauseShortcut();
+    window.achievementApi.setWindowFocusable(true);
+    hideShortcutError();
+    showShortcutPrompt();
+}
+
+async function finishShortcutCapture(accelerator) {
+    capturingShortcut = false;
+    window.achievementApi.setWindowFocusable(false);
+    const result = await window.achievementApi.setShortcut(accelerator);
+    showShortcut(result.shortcut);
+    if (result.error) showShortcutError(result.error);
+}
+
+function captureShortcutKey(event) {
+    event.preventDefault();
+    if (event.key === "Escape") {
+        finishShortcutCapture(null);
+        return;
+    }
+    if (["Control", "Alt", "Shift", "Meta"].includes(event.key)) return;
+    const accelerator = toAccelerator(event);
+    if (!accelerator) {
+        showShortcutError("Hold Ctrl or Alt while pressing a key, or use F1-F12.");
+        return;
+    }
+    finishShortcutCapture(accelerator);
+}
+
 function onKeyDown(event) {
+    if (capturingShortcut) {
+        captureShortcutKey(event);
+        return;
+    }
     if (event.key !== "Escape") return;
     if (createModalOpen) {
         closeCreateModal();
@@ -344,15 +409,16 @@ function showAchievements(achievements) {
     syncOverlayVisibility();
 }
 
-function openLogin() {
+async function openLogin() {
+    if (capturingShortcut) await finishShortcutCapture(null);
     loginOpen = true;
     settingsOpen = false;
     hideSettings();
     clearCards();
     hideMessage();
+    setIgnoreMouseEvents(false, true);
+    await window.achievementApi.setTypingEnabled(true);
     showLogin();
-    setIgnoreMouseEvents(false);
-    window.achievementApi.setTypingEnabled(true);
 }
 
 function closeLogin() {
@@ -377,7 +443,7 @@ async function submitLogin(userCode, key) {
 
 async function logout() {
     await window.achievementApi.logout();
-    openLogin();
+    await openLogin();
 }
 
 export async function startOverlay() {
@@ -388,13 +454,15 @@ export async function startOverlay() {
     window.achievementApi.onEditModeChanged(setEditMode);
     onGearClick(openSettings);
     onBackClick(closeSettings);
+    onShortcutClick(startShortcutCapture);
     onLogoutClick(logout);
     onLoginSubmit(submitLogin);
+    showShortcut(await window.achievementApi.getShortcut());
 
     if (await window.achievementApi.hasCredentials()) {
         await loadAchievements();
     } else {
-        openLogin();
+        await openLogin();
     }
 }
     onAddClick(openCreateModal);

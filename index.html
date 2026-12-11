@@ -278,6 +278,11 @@
             user-select: none;
         }
 
+        #settings-shortcut {
+            display: block;
+            margin-top: 10px;
+        }
+
         #settings-logout {
             margin: 6px 0 0 6px;
             padding: 4px 10px;
@@ -444,6 +449,8 @@
     <div id="settings-panel" class="modal-panel">
         <h1 id="settings-title">Settings</h1>
         <p id="settings-placeholder">Settings will go here when we add them :3.</p>
+        <button id="settings-shortcut" class="modal-button interactive" type="button"></button>
+        <p id="settings-shortcut-error" class="modal-error" hidden></p>
         <button id="settings-logout" class="interactive">Log out</button>
         <button id="settings-back" class="interactive">Back</button>
     </div>
