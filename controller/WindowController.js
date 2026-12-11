@@ -10,7 +10,7 @@ import {
     deleteStoredAchievement,
     mergeSteamAndCustomAchievements,
     updateCustomAchievement,
-} from "../model/UserDataStore.js";
+} from "../model/model.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");

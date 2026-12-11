@@ -11,7 +11,7 @@ import {
     loadUserData,
     mergeSteamAndCustomAchievements,
     updateCustomAchievement,
-} from "../model/UserDataStore.js";
+} from "../model/model.ts";
 
 function makeTempDir() {
     return fs.mkdtempSync(path.join(os.tmpdir(), "achievement-tracker-test-"));
