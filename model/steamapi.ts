@@ -8,6 +8,8 @@ import SteamAPI, {UserAchievement} from 'steamapi';
 // Dani's: 76561199223672177
 // Boen's: 76561198307710747
 
+// Dani's key: 657619F73FA37589CF176119E643CE62
+
 export const steamConfig = {
     key: '657619F73FA37589CF176119E643CE62',
     userCode: '76561198441233409',
