@@ -1,4 +1,5 @@
 import SteamAPI, {UserAchievement} from 'steamapi';
+// import Model from './model.ts';
 
 // Balatro code: 2379780
 // Peak code: 3527290
@@ -8,9 +9,9 @@ import SteamAPI, {UserAchievement} from 'steamapi';
 // Boen's: 76561198307710747
 
 export const steamConfig = {
-    key: 'insert here',
+    key: '657619F73FA37589CF176119E643CE62',
     userCode: '76561198441233409',
-    gameCode: 0,
+    gameCode: 3527290,
 }
 
 const steam = new SteamAPI(steamConfig.key);

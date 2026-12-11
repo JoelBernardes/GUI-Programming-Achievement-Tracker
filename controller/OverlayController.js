@@ -5,6 +5,7 @@ import {
     clearCards,
     hideMessage,
     moveCard,
+    setAchievementOpacity,
     setCardDragging,
     showMessage,
 } from "../view/AchievementView.js";
@@ -15,6 +16,9 @@ import {
     hideSettings,
     onBackClick,
     onGearClick,
+    onOpacityChange,
+    onOpacityCommit,
+    setOpacityValue,
     showSettings,
 } from "../view/SettingsView.js";
 
@@ -97,11 +101,21 @@ function showAchievements(achievements) {
     else hideMessage();
 }
 
+async function startOpacity() {
+    onOpacityChange(setAchievementOpacity);
+    onOpacityCommit((value) => window.achievementApi.saveOpacity(value));
+
+    const opacity = await window.achievementApi.loadOpacity();
+    setOpacityValue(opacity);
+    setAchievementOpacity(opacity);
+}
+
 export async function startOverlay() {
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("mouseup", onMouseUp);
     onGearClick(openSettings);
     onBackClick(closeSettings);
+    await startOpacity();
 
     const payload = await window.achievementApi.loadAchievements();
     if (payload.error) {

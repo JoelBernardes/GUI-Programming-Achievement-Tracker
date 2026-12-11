@@ -70,3 +70,7 @@ export function moveCard(item, left, top) {
 export function setCardDragging(item, dragging) {
     item.classList.toggle("dragging", dragging);
 }
+
+export function setAchievementOpacity(value) {
+    document.documentElement.style.setProperty("--achievement-opacity", String(value));
+}

@@ -8,4 +8,10 @@ contextBridge.exposeInMainWorld("achievementApi", {
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },
+    loadOpacity() {
+        return ipcRenderer.invoke("load-opacity");
+    },
+    saveOpacity(value) {
+        ipcRenderer.send("save-opacity", value);
+    },
 });

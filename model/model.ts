@@ -1,29 +1,50 @@
 import fs from "node:fs";
-import * as a from "./Achievement";
+import * as a from "./Achievement.js";
 
-class Model {
+export const DEFAULT_OPACITY = 0.78;
+export const MIN_OPACITY = 0.2;
+export const MAX_OPACITY = 1;
+
+export function markOpacity(value: unknown): number {
+    const opacity = Number(value);
+    if (!Number.isFinite(opacity)) {
+        return DEFAULT_OPACITY;
+    }
+    return Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, opacity));
+}
+
+export class Model {
+    dataFile: string;
+
     uSteamKey: string;
     uSteamImportedGames: string[];
     uAchievements: a.Achievement[];
+    uOpacity: number;
 
     selected: number | undefined;
 
     /**
      * Create a new model.
-     * Will load data from userdata.json, if it exists.
+     * Will load data from the given file, if it exists.
      */
-    constructor() {
+    constructor(dataFile: string = "userdata.json") {
+        this.dataFile = dataFile;
         try {
-            const data = fs.readFileSync("userdata.json", "utf8");
+            const data = fs.readFileSync(this.dataFile, "utf8");
             const jsonData = JSON.parse(data);
-            this.uSteamKey = jsonData.uSteamKey;
-            this.uSteamImportedGames = jsonData.uSteamImportedGames;
-            this.uAchievements = jsonData.uAchievements;
+            if (jsonData === null || typeof jsonData !== "object") {
+                throw new Error("User data is not an object.");
+            }
+            this.uSteamKey = jsonData.uSteamKey ?? "";
+            this.uSteamImportedGames = jsonData.uSteamImportedGames ?? [];
+            this.uAchievements = jsonData.uAchievements ?? [];
+            this.uOpacity = markOpacity(jsonData.uOpacity);
         } catch (e) {
             console.log("Could not find user data.");
             this.uSteamKey = "";
             this.uSteamImportedGames = [];
             this.uAchievements = [];
+            this.uOpacity = DEFAULT_OPACITY;
         }
     }
 
@@ -46,10 +67,17 @@ class Model {
         }
     }
 
-    /**
-     * Save model data to userdata.json.
-     */
+    setOpacity(value: number): void {
+        this.uOpacity = markOpacity(value);
+        this.save();
+    }
+
     save(): void {
-        // TODO: this
+        fs.writeFileSync(this.dataFile, JSON.stringify({
+            uSteamKey: this.uSteamKey,
+            uSteamImportedGames: this.uSteamImportedGames,
+            uAchievements: this.uAchievements,
+            uOpacity: this.uOpacity,
+        }, null, 2));
     }
 }

@@ -6,6 +6,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
     <title>Achievement Tracker App</title>
     <style>
+        :root {
+            --achievement-opacity: 0.78;
+        }
+
         html, body {
             margin: 0;
             width: 100%;
@@ -30,7 +34,7 @@
             width: 220px;
             padding: 8px 10px;
             border-radius: 6px;
-            background: rgba(20, 22, 28, 0.78);
+            background: rgba(20, 22, 28, var(--achievement-opacity));
             box-sizing: border-box;
             cursor: grab;
             user-select: none;
@@ -129,6 +133,22 @@
             font-weight: 600;
         }
 
+        #settings-opacity-row {
+            margin-top: 6px;
+        }
+
+        #settings-opacity-label {
+            display: block;
+            font-size: 12px;
+            color: #c4c4c4;
+        }
+
+        #settings-opacity-slider {
+            width: 100%;
+            margin: 4px 0 0;
+            cursor: pointer;
+        }
+
         #settings-placeholder {
             margin: 2px 0 0;
             font-size: 12px;
@@ -168,8 +188,13 @@
 <button id="settings-gear" class="interactive">&#9881;</button>
 <div id="settings-menu" class="interactive" hidden>
     <div id="settings-panel">
-        <h1 id="settings-title">Settings settings settings</h1>
-        <p id="settings-placeholder">Settings will go here when we add them :3.</p>
+        <h1 id="settings-title">Settings</h1>
+        <p id="settings-placeholder">Settings</p>
+        <div id="settings-opacity-row">
+            <label id="settings-opacity-label" for="settings-opacity-slider">Card opacity</label>
+            <input id="settings-opacity-slider" class="interactive" type="range"
+                   min="0.2" max="1" step="0.01" value="0.78">
+        </div>
         <button id="settings-back" class="interactive">Back</button>
     </div>
 </div>

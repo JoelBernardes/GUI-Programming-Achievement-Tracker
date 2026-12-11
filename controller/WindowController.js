@@ -3,11 +3,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
+import { Model } from "../model/model.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
+let model = null;
+
+function getModel() {
+    if (!model) model = new Model(path.join(rootDir, "userdata.json"));
+    return model;
+}
 
 export function registerIpc() {
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -17,6 +24,8 @@ export function registerIpc() {
         }
     });
     ipcMain.handle("load-achievements", () => loadUncompletedAchievements(rootDir));
+    ipcMain.handle("load-opacity", () => getModel().uOpacity);
+    ipcMain.on("save-opacity", (event, value) => getModel().setOpacity(value));
 }
 
 export function createOverlayWindow() {

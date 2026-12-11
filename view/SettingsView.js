@@ -11,6 +11,10 @@ function backButton() {
     return document.getElementById("settings-back");
 }
 
+function opacitySlider() {
+    return document.getElementById("settings-opacity-slider");
+}
+
 export function showSettings() {
     menu().hidden = false;
 }
@@ -31,4 +35,23 @@ export function onBackClick(handler) {
         event.stopPropagation();
         handler();
     });
+}
+
+export function onOpacityChange(handler) {
+    // Have this go repeatedly so users can drag rather than clikc
+    opacitySlider().addEventListener("input", (event) => {
+        event.stopPropagation();
+        handler(Number(event.target.value));
+    });
+}
+
+export function onOpacityCommit(handler) {
+    opacitySlider().addEventListener("change", (event) => {
+        event.stopPropagation();
+        handler(Number(event.target.value));
+    });
+}
+
+export function setOpacityValue(value) {
+    opacitySlider().value = String(value);
 }
