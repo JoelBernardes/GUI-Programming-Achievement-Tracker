@@ -18,6 +18,14 @@ function backButton() {
 function logoutButton() {
     return document.getElementById("settings-logout");
 }
+
+function sizeSlider() {
+    return document.getElementById("settings-size-slider");
+}
+
+function sizeValue() {
+    return document.getElementById("settings-size-value");
+}
 export function setEditModeView(isEditMode) {
     document.body.classList.toggle("edit-mode", isEditMode);
     toolbar().hidden = !isEditMode;
@@ -49,5 +57,23 @@ export function onLogoutClick(handler) {
     logoutButton().addEventListener("click", (event) => {
         event.stopPropagation();
         handler();
+    });
+}
+
+export function setAchievementSizeValue(scale) {
+    const numeric = Number(scale);
+    sizeSlider().value = String(numeric);
+    sizeValue().textContent = numeric.toFixed(2) + "x";
+}
+
+export function onAchievementSizeInput(handler) {
+    sizeSlider().addEventListener("input", (event) => {
+        handler(Number(event.target.value));
+    });
+}
+
+export function onAchievementSizeChange(handler) {
+    sizeSlider().addEventListener("change", (event) => {
+        handler(Number(event.target.value));
     });
 }

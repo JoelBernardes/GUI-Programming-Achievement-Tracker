@@ -17,6 +17,7 @@
         }
 
         #achievement-list {
+            --achievement-scale: 1;
             position: relative;
             width: 100vw;
             height: 100vh;
@@ -27,10 +28,10 @@
 
         .achievement {
             position: absolute;
-            width: 220px;
-            padding: 8px 10px;
+            width: calc(220px * var(--achievement-scale, 1));
+            padding: calc(8px * var(--achievement-scale, 1)) calc(10px * var(--achievement-scale, 1));
             border: 1px solid transparent;
-            border-radius: 6px;
+            border-radius: calc(6px * var(--achievement-scale, 1));
             background: rgba(20, 22, 28, 0.78);
             box-sizing: border-box;
             user-select: none;
@@ -68,7 +69,7 @@
         .achievement.slot-4 { bottom: 14%; left: 28%; }
 
         .achievement-name {
-            font-size: 14px;
+            font-size: calc(14px * var(--achievement-scale, 1));
             font-weight: 600;
         }
 
@@ -79,7 +80,7 @@
             display: flex;
             flex-direction: column;
             border-left: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 0 6px 6px 0;
+            border-radius: 0 calc(6px * var(--achievement-scale, 1)) calc(6px * var(--achievement-scale, 1)) 0;
             overflow: hidden;
             opacity: 0;
             pointer-events: none;
@@ -94,8 +95,8 @@
         }
 
         .achievement-tab-button {
-            width: 28px;
-            height: 28px;
+            width: clamp(20px, calc(28px * var(--achievement-scale, 1)), 44px);
+            height: clamp(20px, calc(28px * var(--achievement-scale, 1)), 44px);
             padding: 0;
             border: none;
             background: rgba(20, 22, 28, 0.88);
@@ -105,6 +106,11 @@
             justify-content: center;
             cursor: pointer;
             transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .achievement-tab-button svg {
+            width: clamp(11px, calc(15px * var(--achievement-scale, 1)), 22px);
+            height: clamp(11px, calc(15px * var(--achievement-scale, 1)), 22px);
         }
 
         .achievement-tab-button + .achievement-tab-button {
@@ -122,8 +128,8 @@
         }
 
         .achievement-description {
-            margin-top: 2px;
-            font-size: 12px;
+            margin-top: calc(2px * var(--achievement-scale, 1));
+            font-size: calc(12px * var(--achievement-scale, 1));
             color: #c4c4c4;
             display: -webkit-box;
             -webkit-line-clamp: 3;
@@ -132,9 +138,9 @@
         }
 
         .achievement-progress {
-            margin-top: 6px;
-            height: 6px;
-            border-radius: 3px;
+            margin-top: calc(6px * var(--achievement-scale, 1));
+            height: calc(6px * var(--achievement-scale, 1));
+            border-radius: calc(3px * var(--achievement-scale, 1));
             background: rgba(255, 255, 255, 0.15);
             overflow: hidden;
         }
@@ -145,8 +151,8 @@
         }
 
         .achievement-progress-text {
-            margin-top: 2px;
-            font-size: 11px;
+            margin-top: calc(2px * var(--achievement-scale, 1));
+            font-size: calc(11px * var(--achievement-scale, 1));
             color: #a0a0a0;
         }
 
@@ -217,10 +223,41 @@
             font-weight: 600;
         }
 
-        #settings-placeholder {
-            margin: 6px 0 0;
+        .settings-control {
+            margin-top: 12px;
+        }
+
+        .settings-control-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .settings-control-header .modal-label {
+            margin: 0;
+        }
+
+        .settings-value {
             font-size: 12px;
-            color: #c4c4c4;
+            font-variant-numeric: tabular-nums;
+            color: #4caf50;
+            font-weight: 600;
+        }
+
+        .settings-slider {
+            width: 100%;
+            margin: 0;
+            accent-color: #4caf50;
+            cursor: pointer;
+        }
+
+        .settings-slider-bounds {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2px;
+            font-size: 10px;
+            color: #a0a0a0;
         }
 
         .modal-label {
@@ -268,19 +305,6 @@
 
         .modal-button {
             padding: 5px 12px;
-            border: none;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #f2f2f2;
-            font-family: inherit;
-            font-size: 12px;
-            cursor: pointer;
-            user-select: none;
-        }
-
-        #settings-logout {
-            margin: 6px 0 0 6px;
-            padding: 4px 10px;
             border: none;
             border-radius: 6px;
             background: rgba(255, 255, 255, 0.15);
@@ -379,19 +403,6 @@
             background: #5bc05f;
         }
 
-        #settings-back {
-            margin-top: 6px;
-            padding: 4px 10px;
-            border: none;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #f2f2f2;
-            font-family: inherit;
-            font-size: 12px;
-            cursor: pointer;
-            user-select: none;
-        }
-
         #empty-message {
             position: absolute;
             top: 16px;
@@ -443,9 +454,30 @@
 <div id="settings-menu" class="modal-backdrop interactive" hidden>
     <div id="settings-panel" class="modal-panel">
         <h1 id="settings-title">Settings</h1>
-        <p id="settings-placeholder">Settings will go here when we add them :3.</p>
-        <button id="settings-logout" class="interactive">Log out</button>
-        <button id="settings-back" class="interactive">Back</button>
+        <div class="settings-control">
+            <div class="settings-control-header">
+                <label class="modal-label" for="settings-size-slider">Achievement Size</label>
+                <span id="settings-size-value" class="settings-value">1.00x</span>
+            </div>
+            <input
+                id="settings-size-slider"
+                class="settings-slider interactive"
+                type="range"
+                min="0.5"
+                max="2"
+                step="0.05"
+                value="1"
+            >
+            <div class="settings-slider-bounds" aria-hidden="true">
+                <span>0.5x</span>
+                <span>1x</span>
+                <span>2x</span>
+            </div>
+        </div>
+        <div class="modal-actions">
+            <button id="settings-logout" class="modal-button interactive" type="button">Log out</button>
+            <button id="settings-back" class="modal-button modal-button-primary interactive" type="button">Back</button>
+        </div>
     </div>
 </div>
 <div id="create-achievement-modal" class="modal-backdrop interactive" hidden>

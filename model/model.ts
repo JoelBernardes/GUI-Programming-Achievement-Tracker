@@ -5,6 +5,18 @@ import * as a from "./Achievement.js";
 
 const USER_DATA_FILENAME = "userdata.json";
 
+export const MIN_ACHIEVEMENT_SCALE = 0.5;
+export const MAX_ACHIEVEMENT_SCALE = 2;
+export const DEFAULT_ACHIEVEMENT_SCALE = 1;
+
+export function normalizeAchievementScale(value: unknown): number {
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+        return DEFAULT_ACHIEVEMENT_SCALE;
+    }
+    const clamped = Math.min(MAX_ACHIEVEMENT_SCALE, Math.max(MIN_ACHIEVEMENT_SCALE, value));
+    return Math.round(clamped * 100) / 100;
+}
+
 export interface StoredAchievement {
     id: string;
     name: string;
@@ -18,6 +30,7 @@ export interface StoredAchievement {
 export interface StoredUserData {
     achievements: StoredAchievement[];
     deletedIds: string[];
+    achievementScale?: number;
 }
 
 function toAchievement(raw: Record<string, unknown>, fallbackIsCustom = false): a.Achievement {
@@ -49,6 +62,7 @@ export class Model {
     uSteamImportedGames: string[];
     uAchievements: a.Achievement[];
     deletedIds: string[];
+    achievementScale: number;
 
     selected: number | undefined;
     private readonly userDataPath: string;
@@ -63,6 +77,7 @@ export class Model {
         this.uSteamImportedGames = [];
         this.uAchievements = [];
         this.deletedIds = [];
+        this.achievementScale = DEFAULT_ACHIEVEMENT_SCALE;
         this.selected = undefined;
 
         try {
@@ -86,6 +101,7 @@ export class Model {
             this.deletedIds = Array.isArray(jsonData.deletedIds)
                 ? Array.from(new Set(jsonData.deletedIds.map((id: unknown) => String(id))))
                 : [];
+            this.achievementScale = normalizeAchievementScale(jsonData.achievementScale);
         } catch (err) {
             if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
                 console.log("Could not find user data.");
@@ -212,15 +228,26 @@ export class Model {
     }
 
     /**
+     * Set and persist the achievement card scale factor (clamped between 0.5 and 2).
+     */
+    setAchievementScale(scale: unknown): number {
+        this.achievementScale = normalizeAchievementScale(scale);
+        this.save();
+        return this.achievementScale;
+    }
+
+    /**
      * Save model data to userdata.json.
      */
     save(): StoredUserData {
         this.deletedIds = Array.from(new Set(this.deletedIds));
+        this.achievementScale = normalizeAchievementScale(this.achievementScale);
         const payload: StoredUserData = {
             achievements: this.uAchievements.map((item) =>
                 typeof item.toJSON === "function" ? item.toJSON() : (item as StoredAchievement)
             ),
             deletedIds: [...this.deletedIds],
+            achievementScale: this.achievementScale,
         };
         fs.writeFileSync(this.userDataPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
         return payload;
@@ -248,12 +275,13 @@ export function loadUserData(rootDir: string): StoredUserData {
     return {
         achievements: model.uAchievements.map((item) => item.toJSON()),
         deletedIds: [...model.deletedIds],
+        achievementScale: model.achievementScale,
     };
 }
 
 export function saveUserData(
     rootDir: string,
-    data: { achievements?: Record<string, unknown>[]; deletedIds?: unknown[] }
+    data: { achievements?: Record<string, unknown>[]; deletedIds?: unknown[]; achievementScale?: unknown }
 ): StoredUserData {
     const model = new Model(rootDir);
     model.uAchievements = Array.isArray(data.achievements)
@@ -262,7 +290,18 @@ export function saveUserData(
     model.deletedIds = Array.isArray(data.deletedIds)
         ? Array.from(new Set(data.deletedIds.map((id) => String(id))))
         : [];
+    if (data.achievementScale !== undefined) {
+        model.achievementScale = normalizeAchievementScale(data.achievementScale);
+    }
     return model.save();
+}
+
+export function getAchievementScale(rootDir: string): number {
+    return new Model(rootDir).achievementScale;
+}
+
+export function setAchievementScale(rootDir: string, scale: unknown): number {
+    return new Model(rootDir).setAchievementScale(scale);
 }
 
 export function mergeSteamAndCustomAchievements(
