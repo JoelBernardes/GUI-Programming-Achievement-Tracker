@@ -12,7 +12,7 @@ export const steamConfig = {
 
 export const steam = new SteamAPI(steamConfig.key);
 
-class SteamImporter {
+export class SteamImporter {
     private steam: SteamAPI;
     private userCode: string;
 

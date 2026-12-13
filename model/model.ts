@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import * as a from "./Achievement.js";
+import { SteamImporter } from "./steamapi";
 
 const USER_DATA_FILENAME = "userdata.json";
 
@@ -58,11 +59,12 @@ function normalizeTitle(title: unknown): string {
 }
 
 export class Model {
-    uSteamKey: string;
     uSteamImportedGames: string[];
     uAchievements: a.Achievement[];
     deletedIds: string[];
     achievementScale: number;
+
+    private steam: SteamImporter | undefined;
 
     selected: number | undefined;
     private readonly userDataPath: string;
@@ -73,17 +75,18 @@ export class Model {
      */
     constructor(rootDir: string = process.cwd()) {
         this.userDataPath = path.join(rootDir, USER_DATA_FILENAME);
-        this.uSteamKey = "";
+        let uSteamKey: string = "";
         this.uSteamImportedGames = [];
         this.uAchievements = [];
         this.deletedIds = [];
         this.achievementScale = DEFAULT_ACHIEVEMENT_SCALE;
         this.selected = undefined;
+        this.steam = undefined;
 
         try {
             const data = fs.readFileSync(this.userDataPath, "utf8");
             const jsonData = JSON.parse(data);
-            this.uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
+            uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
             this.uSteamImportedGames = Array.isArray(jsonData.uSteamImportedGames)
                 ? jsonData.uSteamImportedGames
                 : [];
@@ -102,10 +105,21 @@ export class Model {
                 ? Array.from(new Set(jsonData.deletedIds.map((id: unknown) => String(id))))
                 : [];
             this.achievementScale = normalizeAchievementScale(jsonData.achievementScale);
+            this.steam = new SteamImporter(uSteamKey, '76561198441233409');
         } catch (err) {
             if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
                 console.log("Could not find user data.");
             }
+        }
+    }
+
+    async importSteamAchievements(gameID: number): Promise<void> {
+        if (this.steam == undefined || !await this.steam.userProfileVisible()) {
+            return;
+        }
+        let achievements: a.Achievement[] | undefined = await this.steam.importAchievements(gameID);
+        if (achievements != undefined) {
+            this.uAchievements.push(...achievements);
         }
     }
 
