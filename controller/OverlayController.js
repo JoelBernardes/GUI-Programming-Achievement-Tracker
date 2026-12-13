@@ -9,6 +9,7 @@ import {
     hideMessage,
     moveCard,
     removeCard,
+    setAchievementScale,
     setCardCompleted,
     setCardDragging,
     setOverlayContentVisible,
@@ -31,9 +32,12 @@ import {
 import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
+    onAchievementSizeChange,
+    onAchievementSizeInput,
     onBackClick,
     onGearClick,
     onLogoutClick,
+    setAchievementSizeValue,
     setEditModeView,
     showSettings,
 } from "../view/SettingsView.js";
@@ -107,8 +111,12 @@ function refreshAddButton() {
 }
 
 function syncOverlayVisibility() {
-    const modalOpen = settingsOpen || createModalOpen;
-    setOverlayContentVisible(!modalOpen, !modalOpen && hasMessage);
+    setOverlayContentVisible(!createModalOpen, !settingsOpen && !createModalOpen && hasMessage);
+}
+
+function applyAchievementScale(scale) {
+    setAchievementScale(scale);
+    setAchievementSizeValue(scale);
 }
 
 function setEditMode(nextEditMode) {
@@ -389,7 +397,15 @@ export async function startOverlay() {
     onGearClick(openSettings);
     onBackClick(closeSettings);
     onLogoutClick(logout);
+    onAchievementSizeInput(applyAchievementScale);
+    onAchievementSizeChange(async (scale) => {
+        const savedScale = await window.achievementApi.setAchievementScale(scale);
+        applyAchievementScale(savedScale);
+    });
     onLoginSubmit(submitLogin);
+
+    const savedScale = await window.achievementApi.getAchievementScale();
+    applyAchievementScale(savedScale);
 
     if (await window.achievementApi.hasCredentials()) {
         await loadAchievements();

@@ -8,7 +8,9 @@ import {
     addCustomAchievement,
     completeCustomAchievement,
     deleteStoredAchievement,
+    getAchievementScale,
     mergeSteamAndCustomAchievements,
+    setAchievementScale,
     updateCustomAchievement,
 } from "../model/model.ts";
 
@@ -69,6 +71,8 @@ export function registerIpc() {
             return { error: error?.message || String(error) };
         }
     });
+    ipcMain.handle("get-achievement-scale", () => getAchievementScale(rootDir));
+    ipcMain.handle("set-achievement-scale", (_event, scale) => setAchievementScale(rootDir, scale));
 }
 
 export function createOverlayWindow() {
