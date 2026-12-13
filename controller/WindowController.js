@@ -4,15 +4,7 @@ import { fileURLToPath } from "node:url";
 import { BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
 import { hasCredentials, login, logout } from "../model/SteamLogin.js";
-import {
-    addCustomAchievement,
-    completeCustomAchievement,
-    deleteStoredAchievement,
-    getAchievementScale,
-    mergeSteamAndCustomAchievements,
-    setAchievementScale,
-    updateCustomAchievement,
-} from "../model/model.ts";
+import { Model } from "../model/model.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
@@ -21,6 +13,8 @@ let editorWindow = null;
 let isEditMode = false;
 
 export function registerIpc() {
+    const model = new Model(rootDir);
+
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
         const win = BrowserWindow.fromWebContents(event.sender);
         if (win && !win.isDestroyed()) {
@@ -49,30 +43,35 @@ export function registerIpc() {
     });
     ipcMain.handle("create-custom-achievement", (_event, payload) => {
         try {
-            const achievement = addCustomAchievement(rootDir, payload || {});
-            return { achievement };
+            const { title, description = "" } = payload || {};
+            return { achievement: model.createCustomAchievement(title, description).toJSON() };
         } catch (error) {
             return { error: error?.message || String(error) };
         }
     });
     ipcMain.handle("delete-achievement", (_event, payload) => {
-        deleteStoredAchievement(rootDir, payload || {});
+        const { id, isCustom } = payload || {};
+        if (id !== undefined && id !== null) {
+            model.deleteAchievement(String(id), isCustom);
+        }
         return { ok: true };
     });
     ipcMain.handle("complete-custom-achievement", (_event, payload) => {
-        const achievement = completeCustomAchievement(rootDir, payload || {});
-        return { achievement };
+        const updated = model.completeCustomAchievement(String(payload?.id ?? ""));
+        return { achievement: updated ? updated.toJSON() : null };
     });
     ipcMain.handle("update-custom-achievement", (_event, payload) => {
         try {
-            const achievement = updateCustomAchievement(rootDir, payload || {});
-            return { achievement };
+            const { id, title, description = "" } = payload || {};
+            return {
+                achievement: model.updateCustomAchievement(String(id ?? ""), title, description).toJSON(),
+            };
         } catch (error) {
             return { error: error?.message || String(error) };
         }
     });
-    ipcMain.handle("get-achievement-scale", () => getAchievementScale(rootDir));
-    ipcMain.handle("set-achievement-scale", (_event, scale) => setAchievementScale(rootDir, scale));
+    ipcMain.handle("get-achievement-scale", () => model.getAchievementScale());
+    ipcMain.handle("set-achievement-scale", (_event, scale) => model.setAchievementScale(scale));
 }
 
 export function createOverlayWindow() {
