@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import * as a from "./Achievement.js";
+import { SteamImporter } from "./steamapi";
 
 export class Model {
     private static readonly USER_DATA_FILENAME = "userdata.json";
@@ -53,6 +54,8 @@ export class Model {
     deletedIds: string[];
     achievementScale: number;
 
+    private steam: SteamImporter | undefined;
+
     selected: number | undefined;
     private readonly userDataPath: string;
 
@@ -61,18 +64,19 @@ export class Model {
      * Will load data from userdata.json in rootDir, if it exists.
      */
     constructor(rootDir: string = process.cwd()) {
-        this.userDataPath = path.join(rootDir, Model.USER_DATA_FILENAME);
-        this.uSteamKey = "";
+        this.userDataPath = path.join(rootDir, USER_DATA_FILENAME);
+        let uSteamKey: string = "";
         this.uSteamImportedGames = [];
         this.uAchievements = [];
         this.deletedIds = [];
         this.achievementScale = Model.DEFAULT_ACHIEVEMENT_SCALE;
         this.selected = undefined;
+        this.steam = undefined;
 
         try {
             const data = fs.readFileSync(this.userDataPath, "utf8");
             const jsonData = JSON.parse(data);
-            this.uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
+            uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
             this.uSteamImportedGames = Array.isArray(jsonData.uSteamImportedGames)
                 ? jsonData.uSteamImportedGames
                 : [];
@@ -95,6 +99,16 @@ export class Model {
             if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
                 console.log("Could not find user data.");
             }
+        }
+    }
+
+    async importSteamAchievements(gameID: number): Promise<void> {
+        if (this.steam == undefined || !await this.steam.userProfileVisible()) {
+            return;
+        }
+        let achievements: a.Achievement[] | undefined = await this.steam.importAchievements(gameID);
+        if (achievements != undefined) {
+            this.uAchievements.push(...achievements);
         }
     }
 
