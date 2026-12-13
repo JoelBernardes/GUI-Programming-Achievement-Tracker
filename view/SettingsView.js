@@ -26,6 +26,18 @@ function sizeSlider() {
 function sizeValue() {
     return document.getElementById("settings-size-value");
 }
+
+function sliderToScale(sliderValue) {
+    const numeric = Number(sliderValue);
+    if (!Number.isFinite(numeric)) return 1;
+    return Math.round(Math.pow(2, numeric) * 100) / 100;
+}
+
+function scaleToSlider(scale) {
+    const numeric = Number(scale);
+    if (!Number.isFinite(numeric) || numeric <= 0) return 0;
+    return Math.min(1, Math.max(-1, Math.log2(numeric)));
+}
 export function setEditModeView(isEditMode) {
     document.body.classList.toggle("edit-mode", isEditMode);
     toolbar().hidden = !isEditMode;
@@ -62,18 +74,18 @@ export function onLogoutClick(handler) {
 
 export function setAchievementSizeValue(scale) {
     const numeric = Number(scale);
-    sizeSlider().value = String(numeric);
+    sizeSlider().value = String(scaleToSlider(numeric));
     sizeValue().textContent = numeric.toFixed(2) + "x";
 }
 
 export function onAchievementSizeInput(handler) {
     sizeSlider().addEventListener("input", (event) => {
-        handler(Number(event.target.value));
+        handler(sliderToScale(event.target.value));
     });
 }
 
 export function onAchievementSizeChange(handler) {
     sizeSlider().addEventListener("change", (event) => {
-        handler(Number(event.target.value));
+        handler(sliderToScale(event.target.value));
     });
 }

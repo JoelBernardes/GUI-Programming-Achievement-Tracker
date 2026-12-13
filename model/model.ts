@@ -3,61 +3,50 @@ import fs from "node:fs";
 import path from "node:path";
 import * as a from "./Achievement.js";
 
-const USER_DATA_FILENAME = "userdata.json";
-
-export const MIN_ACHIEVEMENT_SCALE = 0.5;
-export const MAX_ACHIEVEMENT_SCALE = 2;
-export const DEFAULT_ACHIEVEMENT_SCALE = 1;
-
-export function normalizeAchievementScale(value: unknown): number {
-    if (typeof value !== "number" || !Number.isFinite(value)) {
-        return DEFAULT_ACHIEVEMENT_SCALE;
-    }
-    const clamped = Math.min(MAX_ACHIEVEMENT_SCALE, Math.max(MIN_ACHIEVEMENT_SCALE, value));
-    return Math.round(clamped * 100) / 100;
-}
-
-export interface StoredAchievement {
-    id: string;
-    name: string;
-    description: string;
-    currentProgress: number;
-    requiredProgress: number | null;
-    isComplete: boolean;
-    isCustom: boolean;
-}
-
-export interface StoredUserData {
-    achievements: StoredAchievement[];
-    deletedIds: string[];
-    achievementScale?: number;
-}
-
-function toAchievement(raw: Record<string, unknown>, fallbackIsCustom = false): a.Achievement {
-    return new a.Achievement(
-        String(raw.id),
-        String(raw.name ?? ""),
-        String(raw.description ?? ""),
-        typeof raw.currentProgress === "number" && Number.isFinite(raw.currentProgress)
-            ? raw.currentProgress
-            : 0,
-        typeof raw.requiredProgress === "number" && Number.isFinite(raw.requiredProgress)
-            ? raw.requiredProgress
-            : null,
-        Boolean(raw.isComplete),
-        typeof raw.isCustom === "boolean" ? raw.isCustom : fallbackIsCustom
-    );
-}
-
-function normalizeTitle(title: unknown): string {
-    const trimmed = typeof title === "string" ? title.trim() : "";
-    if (!trimmed) {
-        throw new Error("Achievement title is required.");
-    }
-    return trimmed;
-}
-
 export class Model {
+    private static readonly USER_DATA_FILENAME = "userdata.json";
+    static readonly MIN_ACHIEVEMENT_SCALE = 0.5;
+    static readonly MAX_ACHIEVEMENT_SCALE = 2;
+    static readonly DEFAULT_ACHIEVEMENT_SCALE = 1;
+
+    static normalizeAchievementScale(value: unknown): number {
+        if (typeof value !== "number" || !Number.isFinite(value)) {
+            return Model.DEFAULT_ACHIEVEMENT_SCALE;
+        }
+        const clamped = Math.min(
+            Model.MAX_ACHIEVEMENT_SCALE,
+            Math.max(Model.MIN_ACHIEVEMENT_SCALE, value)
+        );
+        return Math.round(clamped * 100) / 100;
+    }
+
+    private static toAchievement(
+        raw: Record<string, unknown>,
+        fallbackIsCustom = false
+    ): a.Achievement {
+        return new a.Achievement(
+            String(raw.id),
+            String(raw.name ?? ""),
+            String(raw.description ?? ""),
+            typeof raw.currentProgress === "number" && Number.isFinite(raw.currentProgress)
+                ? raw.currentProgress
+                : 0,
+            typeof raw.requiredProgress === "number" && Number.isFinite(raw.requiredProgress)
+                ? raw.requiredProgress
+                : null,
+            Boolean(raw.isComplete),
+            typeof raw.isCustom === "boolean" ? raw.isCustom : fallbackIsCustom
+        );
+    }
+
+    private static normalizeTitle(title: unknown): string {
+        const trimmed = typeof title === "string" ? title.trim() : "";
+        if (!trimmed) {
+            throw new Error("Achievement title is required.");
+        }
+        return trimmed;
+    }
+
     uSteamKey: string;
     uSteamImportedGames: string[];
     uAchievements: a.Achievement[];
@@ -72,12 +61,12 @@ export class Model {
      * Will load data from userdata.json in rootDir, if it exists.
      */
     constructor(rootDir: string = process.cwd()) {
-        this.userDataPath = path.join(rootDir, USER_DATA_FILENAME);
+        this.userDataPath = path.join(rootDir, Model.USER_DATA_FILENAME);
         this.uSteamKey = "";
         this.uSteamImportedGames = [];
         this.uAchievements = [];
         this.deletedIds = [];
-        this.achievementScale = DEFAULT_ACHIEVEMENT_SCALE;
+        this.achievementScale = Model.DEFAULT_ACHIEVEMENT_SCALE;
         this.selected = undefined;
 
         try {
@@ -95,13 +84,13 @@ export class Model {
                   : [];
 
             this.uAchievements = rawAchievements.map((item: Record<string, unknown>) =>
-                toAchievement(item, false)
+                Model.toAchievement(item, false)
             );
 
             this.deletedIds = Array.isArray(jsonData.deletedIds)
                 ? Array.from(new Set(jsonData.deletedIds.map((id: unknown) => String(id))))
                 : [];
-            this.achievementScale = normalizeAchievementScale(jsonData.achievementScale);
+            this.achievementScale = Model.normalizeAchievementScale(jsonData.achievementScale);
         } catch (err) {
             if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
                 console.log("Could not find user data.");
@@ -113,7 +102,7 @@ export class Model {
      * Create a new custom achievement and persist it to userdata.json.
      */
     createCustomAchievement(title: string, description: string = ""): a.Achievement {
-        const trimmedTitle = normalizeTitle(title);
+        const trimmedTitle = Model.normalizeTitle(title);
         const trimmedDescription = typeof description === "string" ? description.trim() : "";
 
         const customAchievement = new a.Achievement(
@@ -189,7 +178,7 @@ export class Model {
      */
     updateCustomAchievement(id: string, title: string, description: string = ""): a.Achievement {
         const targetId = String(id);
-        const trimmedTitle = normalizeTitle(title);
+        const trimmedTitle = Model.normalizeTitle(title);
         const trimmedDescription = typeof description === "string" ? description.trim() : "";
 
         const target = this.uAchievements.find(
@@ -216,11 +205,11 @@ export class Model {
         const deletedSet = new Set(this.deletedIds);
         const customAchievements = this.uAchievements
             .filter((item) => Boolean(item.isCustom))
-            .map((item) => toAchievement(item.toJSON(), true));
+            .map((item) => Model.toAchievement(item.toJSON(), true));
 
         const activeSteamAchievements = (steamAchievements || [])
             .filter((item) => !deletedSet.has(String(item.id)))
-            .map((item) => toAchievement({ ...item, isCustom: false }, false));
+            .map((item) => Model.toAchievement({ ...item, isCustom: false }, false));
 
         this.uAchievements = [...customAchievements, ...activeSteamAchievements];
         this.save();
@@ -228,10 +217,17 @@ export class Model {
     }
 
     /**
+     * Get the persisted achievement card scale factor.
+     */
+    getAchievementScale(): number {
+        return this.achievementScale;
+    }
+
+    /**
      * Set and persist the achievement card scale factor (clamped between 0.5 and 2).
      */
     setAchievementScale(scale: unknown): number {
-        this.achievementScale = normalizeAchievementScale(scale);
+        this.achievementScale = Model.normalizeAchievementScale(scale);
         this.save();
         return this.achievementScale;
     }
@@ -239,12 +235,18 @@ export class Model {
     /**
      * Save model data to userdata.json.
      */
-    save(): StoredUserData {
+    save(): {
+        achievements: Record<string, unknown>[];
+        deletedIds: string[];
+        achievementScale: number;
+    } {
         this.deletedIds = Array.from(new Set(this.deletedIds));
-        this.achievementScale = normalizeAchievementScale(this.achievementScale);
-        const payload: StoredUserData = {
+        this.achievementScale = Model.normalizeAchievementScale(this.achievementScale);
+        const payload = {
             achievements: this.uAchievements.map((item) =>
-                typeof item.toJSON === "function" ? item.toJSON() : (item as StoredAchievement)
+                typeof item.toJSON === "function"
+                    ? item.toJSON()
+                    : (item as unknown as Record<string, unknown>)
             ),
             deletedIds: [...this.deletedIds],
             achievementScale: this.achievementScale,
@@ -268,74 +270,4 @@ export class Model {
             this.selected = this.uAchievements.length - 1;
         }
     }
-}
-
-export function loadUserData(rootDir: string): StoredUserData {
-    const model = new Model(rootDir);
-    return {
-        achievements: model.uAchievements.map((item) => item.toJSON()),
-        deletedIds: [...model.deletedIds],
-        achievementScale: model.achievementScale,
-    };
-}
-
-export function saveUserData(
-    rootDir: string,
-    data: { achievements?: Record<string, unknown>[]; deletedIds?: unknown[]; achievementScale?: unknown }
-): StoredUserData {
-    const model = new Model(rootDir);
-    model.uAchievements = Array.isArray(data.achievements)
-        ? data.achievements.map((item) => toAchievement(item, false))
-        : [];
-    model.deletedIds = Array.isArray(data.deletedIds)
-        ? Array.from(new Set(data.deletedIds.map((id) => String(id))))
-        : [];
-    if (data.achievementScale !== undefined) {
-        model.achievementScale = normalizeAchievementScale(data.achievementScale);
-    }
-    return model.save();
-}
-
-export function getAchievementScale(rootDir: string): number {
-    return new Model(rootDir).achievementScale;
-}
-
-export function setAchievementScale(rootDir: string, scale: unknown): number {
-    return new Model(rootDir).setAchievementScale(scale);
-}
-
-export function mergeSteamAndCustomAchievements(
-    rootDir: string,
-    steamAchievements: Record<string, unknown>[]
-): StoredAchievement[] {
-    return new Model(rootDir).mergeSteamAchievements(steamAchievements).map((item) => item.toJSON());
-}
-
-export function addCustomAchievement(
-    rootDir: string,
-    { title, description = "" }: { title: string; description?: string }
-): StoredAchievement {
-    return new Model(rootDir).createCustomAchievement(title, description).toJSON();
-}
-
-export function deleteStoredAchievement(
-    rootDir: string,
-    { id, isCustom }: { id: string; isCustom?: boolean }
-): { deletedId: string; isCustom: boolean } | null {
-    return new Model(rootDir).deleteAchievement(String(id), isCustom);
-}
-
-export function completeCustomAchievement(
-    rootDir: string,
-    { id }: { id: string }
-): StoredAchievement | null {
-    const updated = new Model(rootDir).completeCustomAchievement(String(id));
-    return updated ? updated.toJSON() : null;
-}
-
-export function updateCustomAchievement(
-    rootDir: string,
-    { id, title, description = "" }: { id: string; title: string; description?: string }
-): StoredAchievement {
-    return new Model(rootDir).updateCustomAchievement(String(id), title, description).toJSON();
 }
