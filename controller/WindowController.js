@@ -17,16 +17,12 @@ const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
 let isEditMode = false;
-let model = null;
 let previousForeground = null;
 let cursorTimer = null;
 
-function getModel() {
-    if (!model) model = new Model(rootDir);
-    return model;
-}
-
 export function registerIpc() {
+    const model = new Model(rootDir);
+
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
         const win = BrowserWindow.fromWebContents(event.sender);
         if (win && !win.isDestroyed()) {
@@ -54,43 +50,41 @@ export function registerIpc() {
     ipcMain.handle("has-credentials", () => hasCredentials());
     ipcMain.handle("login", (event, userCode, key) => login(userCode, key));
     ipcMain.handle("logout", () => logout());
-    ipcMain.handle("load-opacity", () => getModel().uOpacity);
-    ipcMain.on("save-opacity", (_event, value) => getModel().setOpacity(value));
+    ipcMain.handle("load-opacity", () => model.uOpacity);
+    ipcMain.on("save-opacity", (_event, value) => model.setOpacity(value));
     ipcMain.on("quit-app", () => app.quit());
-
-    // TODO: re-add main's scale handlers here (see note below the code).
 
     ipcMain.handle("create-custom-achievement", (_event, payload) => {
         try {
-            const achievement = getModel().createCustomAchievement(
-                payload?.title,
-                payload?.description
-            );
-            return { achievement: achievement.toJSON() };
+            const { title, description = "" } = payload || {};
+            return { achievement: model.createCustomAchievement(title, description).toJSON() };
         } catch (error) {
             return { error: error?.message || String(error) };
         }
     });
     ipcMain.handle("delete-achievement", (_event, payload) => {
-        getModel().deleteAchievement(String(payload?.id), payload?.isCustom);
+        const { id, isCustom } = payload || {};
+        if (id !== undefined && id !== null) {
+            model.deleteAchievement(String(id), isCustom);
+        }
         return { ok: true };
     });
     ipcMain.handle("complete-custom-achievement", (_event, payload) => {
-        const achievement = getModel().completeCustomAchievement(payload?.id);
-        return { achievement: achievement ? achievement.toJSON() : null };
+        const updated = model.completeCustomAchievement(String(payload?.id ?? ""));
+        return { achievement: updated ? updated.toJSON() : null };
     });
     ipcMain.handle("update-custom-achievement", (_event, payload) => {
         try {
-            const achievement = getModel().updateCustomAchievement(
-                payload?.id,
-                payload?.title,
-                payload?.description
-            );
-            return { achievement: achievement.toJSON() };
+            const { id, title, description = "" } = payload || {};
+            return {
+                achievement: model.updateCustomAchievement(String(id ?? ""), title, description).toJSON(),
+            };
         } catch (error) {
             return { error: error?.message || String(error) };
         }
     });
+    ipcMain.handle("get-achievement-scale", () => model.getAchievementScale());
+    ipcMain.handle("set-achievement-scale", (_event, scale) => model.setAchievementScale(scale));
 }
 
 export function createOverlayWindow() {
@@ -104,3 +98,53 @@ export function createOverlayWindow() {
         width: workArea.width,
         height: workArea.height,
         transparent: true,
+        frame: false,
+        resizable: false,
+        hasShadow: false,
+        focusable: false,
+        skipTaskbar: true,
+        backgroundColor: "#00000000",
+        webPreferences: {
+            preload: path.join(rootDir, "preload.cjs"),
+            contextIsolation: true,
+        },
+    });
+    editorWindow.setAlwaysOnTop(true, "screen-saver");
+    if (process.platform === "darwin") {
+        editorWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    }
+    editorWindow.setIgnoreMouseEvents(true, { forward: true });
+    editorWindow.loadFile(path.join(rootDir, "index.html"));
+}
+
+function enterEditMode() {
+    previousForeground = getForegroundWindow();
+    editorWindow.setFocusable(true);
+    editorWindow.setIgnoreMouseEvents(false); // capture every click, like Steam
+    editorWindow.setAlwaysOnTop(true, "screen-saver");
+    grabForeground(editorWindow);
+    releaseCursor();
+    // Games re-clip constantly, so keep freeing the cursor while editing.
+    cursorTimer = setInterval(() => {
+        if (!editorWindow || editorWindow.isDestroyed()) return;
+        releaseCursor();
+        if (!editorWindow.isFocused()) grabForeground(editorWindow);
+    }, 50);
+}
+
+function exitEditMode() {
+    clearInterval(cursorTimer);
+    cursorTimer = null;
+    editorWindow.setFocusable(false);
+    editorWindow.setIgnoreMouseEvents(true, { forward: true });
+    restoreForeground(previousForeground, editorWindow); // give the game its focus back
+    previousForeground = null;
+}
+
+export function toggleEditor() {
+    if (!editorWindow || editorWindow.isDestroyed()) return;
+    isEditMode = !isEditMode;
+    if (isEditMode) enterEditMode();
+    else exitEditMode();
+    editorWindow.webContents.send("edit-mode-changed", isEditMode);
+}
