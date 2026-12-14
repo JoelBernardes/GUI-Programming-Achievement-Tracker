@@ -5,10 +5,11 @@ import {Achievement} from './Achievement.js';
 // Bowen's: 76561198307710747
 // Dani's: 76561199223672177
 // peak number: 3527290
+//key: 657619F73FA37589CF176119E643CE62
 export const steamConfig = {
-    key: '657619F73FA37589CF176119E643CE62',
-    userCode: '76561199223672177',
-    gameCode: 3527290,
+    key: 'insert here',
+    userCode: 'insert here',
+    gameCode: 0,
 };
 
 export const steam = new SteamAPI(steamConfig.key);
