@@ -2,7 +2,19 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import * as a from "./Achievement.js";
-import { SteamImporter } from "./steamapi";
+import { SteamImporter } from "./steamapi.ts";
+
+export const DEFAULT_OPACITY = 0.78;
+export const MIN_OPACITY = 0.2;
+export const MAX_OPACITY = 1;
+
+export function markOpacity(value: unknown): number {
+    const opacity = Number(value);
+    if (!Number.isFinite(opacity)) {
+        return DEFAULT_OPACITY;
+    }
+    return Math.min(MAX_OPACITY, Math.max(MIN_OPACITY, opacity));
+}
 
 export class Model {
     private static readonly USER_DATA_FILENAME = "userdata.json";
@@ -53,6 +65,7 @@ export class Model {
     uAchievements: a.Achievement[];
     deletedIds: string[];
     achievementScale: number;
+    uOpacity: number;
 
     private steam: SteamImporter | undefined;
 
@@ -64,19 +77,20 @@ export class Model {
      * Will load data from userdata.json in rootDir, if it exists.
      */
     constructor(rootDir: string = process.cwd()) {
-        this.userDataPath = path.join(rootDir, USER_DATA_FILENAME);
-        let uSteamKey: string = "";
+        this.userDataPath = path.join(rootDir, Model.USER_DATA_FILENAME);
+        this.uSteamKey = "";
         this.uSteamImportedGames = [];
         this.uAchievements = [];
         this.deletedIds = [];
         this.achievementScale = Model.DEFAULT_ACHIEVEMENT_SCALE;
+        this.uOpacity = DEFAULT_OPACITY;
         this.selected = undefined;
         this.steam = undefined;
 
         try {
             const data = fs.readFileSync(this.userDataPath, "utf8");
             const jsonData = JSON.parse(data);
-            uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
+            this.uSteamKey = typeof jsonData.uSteamKey === "string" ? jsonData.uSteamKey : "";
             this.uSteamImportedGames = Array.isArray(jsonData.uSteamImportedGames)
                 ? jsonData.uSteamImportedGames
                 : [];
@@ -84,8 +98,8 @@ export class Model {
             const rawAchievements = Array.isArray(jsonData.achievements)
                 ? jsonData.achievements
                 : Array.isArray(jsonData.uAchievements)
-                  ? jsonData.uAchievements
-                  : [];
+                    ? jsonData.uAchievements
+                    : [];
 
             this.uAchievements = rawAchievements.map((item: Record<string, unknown>) =>
                 Model.toAchievement(item, false)
@@ -95,11 +109,17 @@ export class Model {
                 ? Array.from(new Set(jsonData.deletedIds.map((id: unknown) => String(id))))
                 : [];
             this.achievementScale = Model.normalizeAchievementScale(jsonData.achievementScale);
+            this.uOpacity = markOpacity(jsonData.opacity);
         } catch (err) {
             if ((err as NodeJS.ErrnoException)?.code !== "ENOENT") {
-                console.log("Could not find user data.");
+                console.log("Could not read user data.");
             }
         }
+    }
+
+    setOpacity(value: number): void {
+        this.uOpacity = markOpacity(value);
+        this.save();
     }
 
     async importSteamAchievements(gameID: number): Promise<void> {
@@ -146,8 +166,8 @@ export class Model {
         const index = isById
             ? this.uAchievements.findIndex((item) => String(item.id) === target)
             : typeof target === "number"
-              ? target
-              : this.selected;
+                ? target
+                : this.selected;
 
         const hasValidIndex =
             index !== undefined && index >= 0 && index < this.uAchievements.length;
@@ -247,16 +267,26 @@ export class Model {
     }
 
     /**
-     * Save model data to userdata.json.
+     * Reads userdata.json as-is, so fields owned by other modules
+     * (for example saved Steam login details) survive a save from here.
      */
-    save(): {
-        achievements: Record<string, unknown>[];
-        deletedIds: string[];
-        achievementScale: number;
-    } {
+    private readExisting(): Record<string, unknown> {
+        try {
+            const parsed = JSON.parse(fs.readFileSync(this.userDataPath, "utf8"));
+            return parsed !== null && typeof parsed === "object" ? parsed : {};
+        } catch {
+            return {};
+        }
+    }
+
+    save(): Record<string, unknown> {
         this.deletedIds = Array.from(new Set(this.deletedIds));
         this.achievementScale = Model.normalizeAchievementScale(this.achievementScale);
         const payload = {
+            ...this.readExisting(),
+            uSteamKey: this.uSteamKey,
+            uSteamImportedGames: this.uSteamImportedGames,
+            uAchievements: undefined, // legacy key, replaced by "achievements"
             achievements: this.uAchievements.map((item) =>
                 typeof item.toJSON === "function"
                     ? item.toJSON()
@@ -264,6 +294,7 @@ export class Model {
             ),
             deletedIds: [...this.deletedIds],
             achievementScale: this.achievementScale,
+            opacity: this.uOpacity,
         };
         fs.writeFileSync(this.userDataPath, JSON.stringify(payload, null, 2) + "\n", "utf8");
         return payload;

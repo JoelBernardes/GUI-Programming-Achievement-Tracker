@@ -1,4 +1,4 @@
-// Draws the Steam login screen and reports what the user entered.
+// Draws the Steam login screen and reports what the user entered
 function screen() {
     return document.getElementById("login-screen");
 }
@@ -21,6 +21,10 @@ function errorText() {
 
 function submitButton() {
     return document.getElementById("login-submit");
+}
+
+function quitButton() {
+    return document.getElementById("login-quit");
 }
 
 export function showLogin() {
@@ -53,5 +57,13 @@ export function onLoginSubmit(handler) {
     form().addEventListener("submit", (event) => {
         event.preventDefault();
         handler(steamIdInput().value, apiKeyInput().value);
+    });
+}
+
+export function onQuitClick(handler) {
+    quitButton().addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        handler();
     });
 }

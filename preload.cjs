@@ -26,6 +26,15 @@ contextBridge.exposeInMainWorld("achievementApi", {
     updateCustomAchievement(data) {
         return ipcRenderer.invoke("update-custom-achievement", data);
     },
+    loadOpacity() {
+        return ipcRenderer.invoke("load-opacity");
+    },
+    saveOpacity(value) {
+        ipcRenderer.send("save-opacity", value);
+    },
+    quitApp() {
+        ipcRenderer.send("quit-app");
+    },
     getAchievementScale() {
         return ipcRenderer.invoke("get-achievement-scale");
     },
