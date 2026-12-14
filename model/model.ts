@@ -35,7 +35,7 @@ export class Model {
             this.uSteamKey = jsonData.uSteamKey ?? "";
             this.uSteamImportedGames = jsonData.uSteamImportedGames;
             this.uAchievements = jsonData.uAchievements;
-            this.uOpacity = markOpacity(jsonData.uOpacity);
+            this.uOpacity = markOpacity(jsonData.opacity);
         } catch (e) {
             console.log("Could not find user data.");
             this.uSteamKey = "";
@@ -69,13 +69,27 @@ export class Model {
         this.save();
     }
 
+    /**
+     * Reads userdata.json as-is, so fields owned elsewhere (the achievements and
+     * deletedIds that UserDataStore writes) survive a save from here.
+     */
+    private readExisting(): Record<string, unknown> {
+        try {
+            const parsed = JSON.parse(fs.readFileSync(this.dataFile, "utf8"));
+            return parsed !== null && typeof parsed === "object" ? parsed : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
     // Finished the save feature- can be changed for later usage if need be!
     save(): void {
         fs.writeFileSync(this.dataFile, JSON.stringify({
+            ...this.readExisting(),
             uSteamKey: this.uSteamKey,
             uSteamImportedGames: this.uSteamImportedGames,
             uAchievements: this.uAchievements,
-            uOpacity: this.uOpacity,
-        }, null, 2));
+            opacity: this.uOpacity,
+        }, null, 2) + "\n");
     }
 }

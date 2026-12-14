@@ -1,7 +1,7 @@
 // Creates the overlay window, and shows or hides it.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BrowserWindow, ipcMain, screen } from "electron";
+import { app, BrowserWindow, ipcMain, screen } from "electron";
 import { loadUncompletedAchievements } from "../model/SteamAchievements.js";
 import { hasCredentials, login, logout } from "../model/SteamLogin.js";
 import {
@@ -11,12 +11,19 @@ import {
     mergeSteamAndCustomAchievements,
     updateCustomAchievement,
 } from "../model/UserDataStore.js";
+import { Model } from "../model/model.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
 let isEditMode = false;
+let model = null;
+
+function getModel() {
+    if (!model) model = new Model(path.join(rootDir, "userdata.json"));
+    return model;
+}
 
 export function registerIpc() {
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -45,6 +52,9 @@ export function registerIpc() {
             }
         }
     });
+    ipcMain.handle("load-opacity", () => getModel().uOpacity);
+    ipcMain.on("save-opacity", (_event, value) => getModel().setOpacity(value));
+    ipcMain.on("quit-app", () => app.quit());
     ipcMain.handle("create-custom-achievement", (_event, payload) => {
         try {
             const achievement = addCustomAchievement(rootDir, payload || {});

@@ -5,6 +5,19 @@ import path from "node:path";
 
 const USER_DATA_FILENAME = "userdata.json";
 
+/**
+ * Reads userdata.json as-is, so fields owned elsewhere (such as the model's opacity)
+ * can be written back untouched.
+ */
+function readRawUserData(filePath) {
+    try {
+        const parsed = JSON.parse(fs.readFileSync(filePath, "utf8"));
+        return parsed !== null && typeof parsed === "object" ? parsed : {};
+    } catch {
+        return {};
+    }
+}
+
 function getUserDataPath(rootDir) {
     return path.join(rootDir, USER_DATA_FILENAME);
 }
@@ -47,6 +60,7 @@ export function loadUserData(rootDir) {
 export function saveUserData(rootDir, data) {
     const filePath = getUserDataPath(rootDir);
     const payload = {
+        ...readRawUserData(filePath),
         achievements: Array.isArray(data.achievements)
             ? data.achievements.map((item) => normalizeAchievement(item, false))
             : [],

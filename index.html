@@ -6,6 +6,10 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
     <title>Achievement Tracker App</title>
     <style>
+        :root {
+            --achievement-opacity: 0.78;
+        }
+
         html, body {
             margin: 0;
             width: 100%;
@@ -31,14 +35,14 @@
             padding: 8px 10px;
             border: 1px solid transparent;
             border-radius: 6px;
-            background: rgba(20, 22, 28, 0.78);
+            background: rgba(20, 22, 28, var(--achievement-opacity));
             box-sizing: border-box;
             user-select: none;
             transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
         }
 
         .achievement.completed {
-            background: rgba(34, 96, 45, 0.86);
+            background: rgba(34, 96, 45, var(--achievement-opacity));
             border-color: rgba(102, 187, 106, 0.92);
             box-shadow: 0 0 12px rgba(76, 175, 80, 0.35);
         }
@@ -217,10 +221,71 @@
             font-weight: 600;
         }
 
-        #settings-placeholder {
-            margin: 6px 0 0;
+        #settings-panel {
+            width: 300px;
+        }
+
+        #settings-subtitle {
+            margin: 4px 0 0;
+            font-size: 11px;
+            color: #9a9a9a;
+        }
+
+        .settings-section {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .settings-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .settings-row-label {
             font-size: 12px;
-            color: #c4c4c4;
+            color: #d0d0d0;
+        }
+
+        .settings-row-value {
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+            color: #4caf50;
+        }
+
+        .settings-slider {
+            width: 100%;
+            margin: 8px 0 0;
+            cursor: pointer;
+            accent-color: #4caf50;
+        }
+
+        .settings-hint {
+            margin: 6px 0 0;
+            font-size: 11px;
+            color: #9a9a9a;
+        }
+
+        .settings-danger-button {
+            width: 100%;
+            margin-top: 8px;
+            padding: 6px 10px;
+            border: 1px solid rgba(255, 138, 128, 0.35);
+            border-radius: 6px;
+            background: rgba(211, 47, 47, 0.16);
+            color: #ff8a80;
+            font-family: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.12s ease, border-color 0.12s ease;
+        }
+
+        .settings-danger-button:hover {
+            background: rgba(211, 47, 47, 0.3);
+            border-color: #ff8a80;
         }
 
         .modal-label {
@@ -278,18 +343,6 @@
             user-select: none;
         }
 
-        #settings-logout {
-            margin: 6px 0 0 6px;
-            padding: 4px 10px;
-            border: none;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #f2f2f2;
-            font-family: inherit;
-            font-size: 12px;
-            cursor: pointer;
-            user-select: none;
-        }
 
         #login-screen {
             position: fixed;
@@ -346,9 +399,39 @@
             color: #ff8a80;
         }
 
+        .login-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        #login-quit {
+            padding: 6px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            color: #d0d0d0;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        #login-quit:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: #f2f2f2;
+        }
+
+        #login-hint {
+            margin: 8px 0 0;
+            font-size: 11px;
+            color: #9a9a9a;
+            text-align: center;
+        }
+
         #login-submit {
-            margin-top: 12px;
-            width: 100%;
+            flex: 1;
             padding: 6px 10px;
             border: none;
             border-radius: 6px;
@@ -379,18 +462,6 @@
             background: #5bc05f;
         }
 
-        #settings-back {
-            margin-top: 6px;
-            padding: 4px 10px;
-            border: none;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.15);
-            color: #f2f2f2;
-            font-family: inherit;
-            font-size: 12px;
-            cursor: pointer;
-            user-select: none;
-        }
 
         #empty-message {
             position: absolute;
@@ -443,9 +514,26 @@
 <div id="settings-menu" class="modal-backdrop interactive" hidden>
     <div id="settings-panel" class="modal-panel">
         <h1 id="settings-title">Settings</h1>
-        <p id="settings-placeholder">Settings will go here when we add them :3.</p>
-        <button id="settings-logout" class="interactive">Log out</button>
-        <button id="settings-back" class="interactive">Back</button>
+        <p id="settings-subtitle">Overlay appearance and account</p>
+
+        <section class="settings-section">
+            <div class="settings-row">
+                <label class="settings-row-label" for="settings-opacity-slider">Card opacity</label>
+                <span id="settings-opacity-value" class="settings-row-value">78%</span>
+            </div>
+            <input id="settings-opacity-slider" class="settings-slider interactive" type="range"
+                   min="0.2" max="1" step="0.01" value="0.78">
+            <p class="settings-hint">How solid the achievement cards look over your game.</p>
+        </section>
+
+        <section class="settings-section">
+            <span class="settings-row-label">Steam account</span>
+            <button id="settings-logout" class="settings-danger-button interactive" type="button">Log out</button>
+        </section>
+
+        <div class="modal-actions">
+            <button id="settings-back" class="modal-button modal-button-primary interactive" type="button">Done</button>
+        </div>
     </div>
 </div>
 <div id="create-achievement-modal" class="modal-backdrop interactive" hidden>
@@ -470,7 +558,11 @@
         <label class="login-label" for="login-api-key">Steam Web API key</label>
         <input id="login-api-key" class="login-input" type="password" autocomplete="off">
         <p id="login-error" hidden></p>
-        <button id="login-submit" type="submit">Log in</button>
+        <div class="login-actions">
+            <button id="login-quit" class="interactive" type="button">Quit</button>
+            <button id="login-submit" type="submit">Log in</button>
+        </div>
+        <p id="login-hint">No key handy? Quit the app, or press Esc.</p>
     </form>
 </div>
 <script type="module" src="controller/OverlayController.js"></script>

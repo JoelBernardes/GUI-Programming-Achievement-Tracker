@@ -9,6 +9,7 @@ import {
     hideMessage,
     moveCard,
     removeCard,
+    setAchievementOpacity,
     setCardCompleted,
     setCardDragging,
     setOverlayContentVisible,
@@ -34,12 +35,16 @@ import {
     onBackClick,
     onGearClick,
     onLogoutClick,
+    onOpacityChange,
+    onOpacityCommit,
     setEditModeView,
+    setOpacityValue,
     showSettings,
 } from "../view/SettingsView.js";
 import {
     hideLogin,
     onLoginSubmit,
+    onQuitClick,
     setLoginBusy,
     showLogin,
     showLoginError,
@@ -312,7 +317,22 @@ function onKeyDown(event) {
         closeCreateModal();
     } else if (settingsOpen) {
         closeSettings();
+    } else if (loginOpen) {
+        quitApp();
     }
+}
+
+function quitApp() {
+    window.achievementApi.quitApp();
+}
+
+async function startOpacity() {
+    onOpacityChange(setAchievementOpacity);
+    onOpacityCommit((value) => window.achievementApi.saveOpacity(value));
+
+    const opacity = await window.achievementApi.loadOpacity();
+    setOpacityValue(opacity);
+    setAchievementOpacity(opacity);
 }
 
 function showAchievements(achievements) {
@@ -390,6 +410,8 @@ export async function startOverlay() {
     onBackClick(closeSettings);
     onLogoutClick(logout);
     onLoginSubmit(submitLogin);
+    onQuitClick(quitApp);
+    await startOpacity();
 
     if (await window.achievementApi.hasCredentials()) {
         await loadAchievements();

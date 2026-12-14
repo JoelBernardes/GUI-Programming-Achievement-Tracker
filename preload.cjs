@@ -26,6 +26,15 @@ contextBridge.exposeInMainWorld("achievementApi", {
     updateCustomAchievement(data) {
         return ipcRenderer.invoke("update-custom-achievement", data);
     },
+    loadOpacity() {
+        return ipcRenderer.invoke("load-opacity");
+    },
+    saveOpacity(value) {
+        ipcRenderer.send("save-opacity", value);
+    },
+    quitApp() {
+        ipcRenderer.send("quit-app");
+    },
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },
