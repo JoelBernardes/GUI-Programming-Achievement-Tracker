@@ -1,4 +1,13 @@
 export class Achievement {
+    /**
+     * @param {string} id
+     * @param {string} name
+     * @param {string} description
+     * @param {number} [currentProgress=0]
+     * @param {number | null} [requiredProgress=null]
+     * @param {boolean} [isComplete=false]
+     * @param {boolean} [isCustom=false]
+     */
     constructor(
         id,
         name,

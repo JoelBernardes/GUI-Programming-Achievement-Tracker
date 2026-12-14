@@ -46,6 +46,10 @@ export function setOverlayContentVisible(cardsVisible, messageVisible) {
     message().hidden = !messageVisible;
 }
 
+export function setAchievementScale(scale) {
+    list().style.setProperty("--achievement-scale", String(scale));
+}
+
 const HOVER_MARGIN_DEFAULT = 24;
 const HOVER_MARGIN_RIGHT = 36;
 
@@ -192,4 +196,8 @@ export function moveCard(item, left, top) {
 
 export function setCardDragging(item, dragging) {
     item.classList.toggle("dragging", dragging);
+}
+
+export function setAchievementOpacity(value) {
+    document.documentElement.style.setProperty("--achievement-opacity", String(value));
 }

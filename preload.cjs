@@ -29,6 +29,21 @@ contextBridge.exposeInMainWorld("achievementApi", {
     updateCustomAchievement(data) {
         return ipcRenderer.invoke("update-custom-achievement", data);
     },
+    loadOpacity() {
+        return ipcRenderer.invoke("load-opacity");
+    },
+    saveOpacity(value) {
+        ipcRenderer.send("save-opacity", value);
+    },
+    quitApp() {
+        ipcRenderer.send("quit-app");
+    },
+    getAchievementScale() {
+        return ipcRenderer.invoke("get-achievement-scale");
+    },
+    setAchievementScale(scale) {
+        return ipcRenderer.invoke("set-achievement-scale", scale);
+    },
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },

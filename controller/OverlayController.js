@@ -9,12 +9,15 @@ import {
     hideMessage,
     moveCard,
     removeCard,
+    setAchievementOpacity,
+    setAchievementScale,
     setCardCompleted,
     setCardDragging,
     setOverlayContentVisible,
     showMessage,
     updateCardContent,
     updateCustomCardHoverTabs,
+
 } from "../view/AchievementView.js";
 import {
     getCustomAchievementFormValues,
@@ -32,11 +35,17 @@ import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
     hideShortcutError,
+    onShortcutClick,
+    onAchievementSizeChange,
+    onAchievementSizeInput,
     onBackClick,
     onGearClick,
     onLogoutClick,
-    onShortcutClick,
+    onOpacityChange,
+    onOpacityCommit,
+    setAchievementSizeValue,
     setEditModeView,
+    setOpacityValue,
     showSettings,
     showShortcut,
     showShortcutError,
@@ -45,6 +54,7 @@ import {
 import {
     hideLogin,
     onLoginSubmit,
+    onQuitClick,
     setLoginBusy,
     showLogin,
     showLoginError,
@@ -98,14 +108,14 @@ function updateMousePassThrough(point) {
         return;
     }
     if (!point) {
-        setIgnoreMouseEvents(true);
+        setIgnoreMouseEvents(!isEditMode);
         return;
     }
     if (!isEditMode) {
         setIgnoreMouseEvents(!isOverCompleteTab(point));
         return;
     }
-    setIgnoreMouseEvents(!isOverInteractable(point));
+    setIgnoreMouseEvents(false);
 }
 
 function refreshAddButton() {
@@ -113,8 +123,12 @@ function refreshAddButton() {
 }
 
 function syncOverlayVisibility() {
-    const modalOpen = settingsOpen || createModalOpen;
-    setOverlayContentVisible(!modalOpen, !modalOpen && hasMessage);
+    setOverlayContentVisible(!createModalOpen, !settingsOpen && !createModalOpen && hasMessage);
+}
+
+function applyAchievementScale(scale) {
+    setAchievementScale(scale);
+    setAchievementSizeValue(scale);
 }
 
 function setEditMode(nextEditMode) {
@@ -377,7 +391,23 @@ function onKeyDown(event) {
         closeCreateModal();
     } else if (settingsOpen) {
         closeSettings();
+    } else if (loginOpen) {
+        quitApp();
     }
+}
+
+// Dani - Added this feature since I don't think it's in yet. Very simple and intuitive.
+function quitApp() {
+    window.achievementApi.quitApp();
+}
+
+async function startOpacity() {
+    onOpacityChange(setAchievementOpacity);
+    onOpacityCommit((value) => window.achievementApi.saveOpacity(value));
+
+    const opacity = await window.achievementApi.loadOpacity();
+    setOpacityValue(opacity);
+    setAchievementOpacity(opacity);
 }
 
 function showAchievements(achievements) {
@@ -456,6 +486,11 @@ export async function startOverlay() {
     onBackClick(closeSettings);
     onShortcutClick(startShortcutCapture);
     onLogoutClick(logout);
+    onAchievementSizeInput(applyAchievementScale);
+    onAchievementSizeChange(async (scale) => {
+        const savedScale = await window.achievementApi.setAchievementScale(scale);
+        applyAchievementScale(savedScale);
+    });
     onLoginSubmit(submitLogin);
     document.querySelectorAll(".panel-close").forEach((button) => {
         button.addEventListener("click", (event) => {
@@ -464,6 +499,16 @@ export async function startOverlay() {
         });
     });
     showShortcut(await window.achievementApi.getShortcut());
+    onQuitClick(quitApp);
+    onAddClick(openCreateModal);
+    onSaveCustomClick(saveCustomAchievement);
+    onCancelCustomClick(closeCreateModal);
+    setEditMode(false);
+
+    await startOpacity();
+
+    const savedScale = await window.achievementApi.getAchievementScale();
+    applyAchievementScale(savedScale);
 
     if (await window.achievementApi.hasCredentials()) {
         await loadAchievements();
@@ -471,11 +516,6 @@ export async function startOverlay() {
         await openLogin();
     }
 }
-    onAddClick(openCreateModal);
-    onSaveCustomClick(saveCustomAchievement);
-    onCancelCustomClick(closeCreateModal);
-
-    setEditMode(false);
 
 async function loadAchievements() {
     const payload = await window.achievementApi.loadAchievements();
