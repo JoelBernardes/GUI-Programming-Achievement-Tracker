@@ -14,6 +14,9 @@ contextBridge.exposeInMainWorld("achievementApi", {
     logout() {
         return ipcRenderer.invoke("logout");
     },
+    quit() {
+        ipcRenderer.send("quit-app");
+    },
     createCustomAchievement(data) {
         return ipcRenderer.invoke("create-custom-achievement", data);
     },
@@ -45,10 +48,19 @@ contextBridge.exposeInMainWorld("achievementApi", {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },
     setTypingEnabled(enabled) {
-        ipcRenderer.send("set-typing-enabled", enabled);
+        return ipcRenderer.invoke("set-typing-enabled", enabled);
     },
     setWindowFocusable(focusable) {
         ipcRenderer.send("set-window-focusable", focusable);
+    },
+    getShortcut() {
+        return ipcRenderer.invoke("get-shortcut");
+    },
+    pauseShortcut() {
+        ipcRenderer.send("pause-shortcut");
+    },
+    setShortcut(accelerator) {
+        return ipcRenderer.invoke("set-shortcut", accelerator);
     },
     onEditModeChanged(callback) {
         ipcRenderer.on("edit-mode-changed", (_event, isEditing) => callback(isEditing));

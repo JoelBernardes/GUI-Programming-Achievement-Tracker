@@ -22,6 +22,7 @@ let cursorTimer = null;
 
 
 export function registerIpc() {
+    ipcMain.on("quit-app", () => app.quit());
     const model = new Model(rootDir);
 
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -30,7 +31,7 @@ export function registerIpc() {
             win.setIgnoreMouseEvents(ignore, { forward: true });
         }
     });
-    ipcMain.on("set-typing-enabled", (event, enabled) => {
+    ipcMain.handle("set-typing-enabled", (event, enabled) => {
         const win = BrowserWindow.fromWebContents(event.sender);
         if (!win || win.isDestroyed()) return;
         const shouldFocus = Boolean(enabled);
