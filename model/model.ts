@@ -70,8 +70,7 @@ export class Model {
     }
 
     /**
-     * Reads userdata.json as-is, so fields owned elsewhere (the achievements and
-     * deletedIds that UserDataStore writes) survive a save from here.
+     * Reads the datafile!
      */
     private readExisting(): Record<string, unknown> {
         try {
