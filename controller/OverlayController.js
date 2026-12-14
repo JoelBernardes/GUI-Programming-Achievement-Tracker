@@ -104,7 +104,7 @@ function updateMousePassThrough(point) {
         setIgnoreMouseEvents(!isOverCompleteTab(point));
         return;
     }
-    setIgnoreMouseEvents(!isOverInteractable(point));
+    setIgnoreMouseEvents(false);
 }
 
 function refreshAddButton() {
