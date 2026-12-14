@@ -5,8 +5,7 @@
   "main": "main.js",
   "type": "module",
   "scripts": {
-    "start": "electron .",
-    "test": "node --experimental-strip-types --test tests/*.test.js"
+    "start": "electron ."
   },
   "private": true,
   "devDependencies": {

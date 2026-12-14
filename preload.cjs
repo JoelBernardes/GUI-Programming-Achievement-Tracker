@@ -35,6 +35,12 @@ contextBridge.exposeInMainWorld("achievementApi", {
     quitApp() {
         ipcRenderer.send("quit-app");
     },
+    getAchievementScale() {
+        return ipcRenderer.invoke("get-achievement-scale");
+    },
+    setAchievementScale(scale) {
+        return ipcRenderer.invoke("set-achievement-scale", scale);
+    },
     setIgnoreMouseEvents(ignore) {
         ipcRenderer.send("set-ignore-mouse-events", ignore);
     },

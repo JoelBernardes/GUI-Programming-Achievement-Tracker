@@ -20,6 +20,7 @@ let isEditMode = false;
 let previousForeground = null;
 let cursorTimer = null;
 
+
 export function registerIpc() {
     const model = new Model(rootDir);
 

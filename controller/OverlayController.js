@@ -10,12 +10,14 @@ import {
     moveCard,
     removeCard,
     setAchievementOpacity,
+    setAchievementScale,
     setCardCompleted,
     setCardDragging,
     setOverlayContentVisible,
     showMessage,
     updateCardContent,
     updateCustomCardHoverTabs,
+
 } from "../view/AchievementView.js";
 import {
     getCustomAchievementFormValues,
@@ -32,11 +34,14 @@ import {
 import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
+    onAchievementSizeChange,
+    onAchievementSizeInput,
     onBackClick,
     onGearClick,
     onLogoutClick,
     onOpacityChange,
     onOpacityCommit,
+    setAchievementSizeValue,
     setEditModeView,
     setOpacityValue,
     showSettings,
@@ -97,7 +102,7 @@ function updateMousePassThrough(point) {
         return;
     }
     if (!point) {
-        setIgnoreMouseEvents(true);
+        setIgnoreMouseEvents(!isEditMode);
         return;
     }
     if (!isEditMode) {
@@ -112,8 +117,12 @@ function refreshAddButton() {
 }
 
 function syncOverlayVisibility() {
-    const modalOpen = settingsOpen || createModalOpen;
-    setOverlayContentVisible(!modalOpen, !modalOpen && hasMessage);
+    setOverlayContentVisible(!createModalOpen, !settingsOpen && !createModalOpen && hasMessage);
+}
+
+function applyAchievementScale(scale) {
+    setAchievementScale(scale);
+    setAchievementSizeValue(scale);
 }
 
 function setEditMode(nextEditMode) {
@@ -410,9 +419,22 @@ export async function startOverlay() {
     onGearClick(openSettings);
     onBackClick(closeSettings);
     onLogoutClick(logout);
+    onAchievementSizeInput(applyAchievementScale);
+    onAchievementSizeChange(async (scale) => {
+        const savedScale = await window.achievementApi.setAchievementScale(scale);
+        applyAchievementScale(savedScale);
+    });
     onLoginSubmit(submitLogin);
     onQuitClick(quitApp);
+    onAddClick(openCreateModal);
+    onSaveCustomClick(saveCustomAchievement);
+    onCancelCustomClick(closeCreateModal);
+    setEditMode(false);
+
     await startOpacity();
+
+    const savedScale = await window.achievementApi.getAchievementScale();
+    applyAchievementScale(savedScale);
 
     if (await window.achievementApi.hasCredentials()) {
         await loadAchievements();
@@ -420,11 +442,6 @@ export async function startOverlay() {
         openLogin();
     }
 }
-    onAddClick(openCreateModal);
-    onSaveCustomClick(saveCustomAchievement);
-    onCancelCustomClick(closeCreateModal);
-
-    setEditMode(false);
 
 async function loadAchievements() {
     const payload = await window.achievementApi.loadAchievements();
