@@ -1,4 +1,4 @@
-// Draws the Steam login screen and reports what the user entered, or that they gave up.
+// Draws the Steam login screen and reports what the user entered
 function screen() {
     return document.getElementById("login-screen");
 }

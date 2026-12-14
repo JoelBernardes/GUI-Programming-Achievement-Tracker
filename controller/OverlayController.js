@@ -322,6 +322,7 @@ function onKeyDown(event) {
     }
 }
 
+// Dani - Added this feature since I don't think it's in yet. Very simple and intuitive.
 function quitApp() {
     window.achievementApi.quitApp();
 }

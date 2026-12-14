@@ -65,8 +65,8 @@ export function setOpacityValue(value) {
     opacityValue().textContent = Math.round(Number(value) * 100) + "%";
 }
 
-// Fires continuously while the slider is dragged, so cards update live.
 export function onOpacityChange(handler) {
+    // Updates repeatedly so it can track a sliding input!
     opacitySlider().addEventListener("input", (event) => {
         event.stopPropagation();
         const value = Number(event.target.value);
@@ -75,7 +75,6 @@ export function onOpacityChange(handler) {
     });
 }
 
-// Fires once the slider is released, so the value is only saved on commit.
 export function onOpacityCommit(handler) {
     opacitySlider().addEventListener("change", (event) => {
         event.stopPropagation();
