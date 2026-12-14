@@ -39,6 +39,13 @@ export function hideLogin() {
     screen().hidden = true;
 }
 
+export function setLoginScreenVisible(visible) {
+    screen().hidden = !visible;
+    if (!visible) return;
+    if (!steamIdInput().value) steamIdInput().focus();
+    else apiKeyInput().focus();
+}
+
 export function showLoginError(text) {
     errorText().textContent = text;
     errorText().hidden = false;

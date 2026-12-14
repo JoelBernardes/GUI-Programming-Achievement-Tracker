@@ -62,6 +62,12 @@ contextBridge.exposeInMainWorld("achievementApi", {
     setShortcut(accelerator) {
         return ipcRenderer.invoke("set-shortcut", accelerator);
     },
+    setLoginMode(on) {
+        ipcRenderer.send("set-login-mode", on);
+    },
+    onLoginVisibility(callback) {
+        ipcRenderer.on("login-visibility", (_event, visible) => callback(visible));
+    },
     onEditModeChanged(callback) {
         ipcRenderer.on("edit-mode-changed", (_event, isEditing) => callback(isEditing));
     }

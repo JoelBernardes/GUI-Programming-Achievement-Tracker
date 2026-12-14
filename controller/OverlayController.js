@@ -54,6 +54,7 @@ import {
 import {
     hideLogin,
     onLoginSubmit,
+    setLoginScreenVisible,
     onQuitClick,
     setLoginBusy,
     showLogin,
@@ -68,6 +69,7 @@ let isEditMode = false;
 let settingsOpen = false;
 let capturingShortcut = false;
 let loginOpen = false;
+let loginHidden = false;
 let createModalOpen = false;
 let editingTarget = null;
 let hasMessage = false;
@@ -103,8 +105,8 @@ function setIgnoreMouseEvents(ignore, force = false) {
 }
 
 function updateMousePassThrough(point) {
-    if (settingsOpen || loginOpen || createModalOpen || drag) {
-        setIgnoreMouseEvents(false, loginOpen);
+    if ((loginOpen && !loginHidden) || settingsOpen || createModalOpen || drag) {
+        setIgnoreMouseEvents(false, loginOpen && !loginHidden);
         return;
     }
     if (!point) {
@@ -152,7 +154,7 @@ function setEditMode(nextEditMode) {
     }
     setEditModeView(isEditMode);
     updateMousePassThrough(lastPointer);
-    if (loginOpen) {
+    if (loginOpen && !loginHidden) {
         setIgnoreMouseEvents(false, true);
         window.achievementApi.setTypingEnabled(true);
     }
@@ -183,7 +185,7 @@ async function completeCustom(item, achievement) {
 
 function onMouseMove(event) {
     lastPointer = { clientX: event.clientX, clientY: event.clientY };
-    if (settingsOpen || loginOpen) {
+    if ((loginOpen && !loginHidden) || settingsOpen) {
         setIgnoreMouseEvents(false);
         return;
     }
@@ -449,10 +451,25 @@ async function openLogin() {
     setIgnoreMouseEvents(false, true);
     await window.achievementApi.setTypingEnabled(true);
     showLogin();
+    window.achievementApi.setLoginMode(true);
+}
+
+function applyLoginVisibility(visible) {
+    loginHidden = !visible;
+    setLoginScreenVisible(visible);
+    if (visible) {
+        setIgnoreMouseEvents(false, true);
+        window.achievementApi.setTypingEnabled(true);
+        return;
+    }
+    setIgnoreMouseEvents(true, true);
+    window.achievementApi.setTypingEnabled(false);
 }
 
 function closeLogin() {
     loginOpen = false;
+    loginHidden = false;
+    window.achievementApi.setLoginMode(false);
     hideLogin();
     window.achievementApi.setTypingEnabled(false);
     setIgnoreMouseEvents(!lastPointer || !isOverInteractable(lastPointer));
@@ -482,6 +499,7 @@ export async function startOverlay() {
     window.addEventListener("keydown", onKeyDown);
     document.addEventListener("mouseleave", clearCustomCardHoverTabs);
     window.achievementApi.onEditModeChanged(setEditMode);
+    window.achievementApi.onLoginVisibility(applyLoginVisibility);
     onGearClick(openSettings);
     onBackClick(closeSettings);
     onShortcutClick(startShortcutCapture);

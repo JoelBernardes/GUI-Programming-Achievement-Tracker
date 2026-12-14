@@ -17,12 +17,18 @@ const rootDir = path.resolve(__dirname, "..");
 
 let editorWindow = null;
 let isEditMode = false;
+let loginMode = false;
+let loginHidden = false;
 let previousForeground = null;
 let cursorTimer = null;
 
 
 export function registerIpc() {
     ipcMain.on("quit-app", () => app.quit());
+    ipcMain.on("set-login-mode", (_event, on) => {
+        loginMode = Boolean(on);
+        if (loginMode) loginHidden = false;
+    });
     const model = new Model(rootDir);
 
     ipcMain.on("set-ignore-mouse-events", (event, ignore) => {
@@ -134,17 +140,33 @@ function enterEditMode() {
     }, 50);
 }
 
-function exitEditMode() {
+function releaseOverlay() {
     clearInterval(cursorTimer);
     cursorTimer = null;
     editorWindow.setFocusable(false);
-    editorWindow.setIgnoreMouseEvents(true, { forward: true });
-    restoreForeground(previousForeground, editorWindow); // give the game its focus back
+    editorWindow.setIgnoreMouseEvents(true);
+    restoreForeground(previousForeground, editorWindow);
     previousForeground = null;
+}
+
+function exitEditMode() {
+    releaseOverlay();
+    editorWindow.setIgnoreMouseEvents(true, { forward: true });
 }
 
 export function toggleEditor() {
     if (!editorWindow || editorWindow.isDestroyed()) return;
+    if (loginMode) {
+        loginHidden = !loginHidden;
+        if (loginHidden) releaseOverlay();
+        else {
+            editorWindow.setFocusable(true);
+            editorWindow.setIgnoreMouseEvents(false);
+            editorWindow.focus();
+        }
+        editorWindow.webContents.send("login-visibility", !loginHidden);
+        return;
+    }
     isEditMode = !isEditMode;
     if (isEditMode) enterEditMode();
     else exitEditMode();
