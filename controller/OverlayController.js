@@ -30,7 +30,7 @@ import {
     setTrashHighlighted,
     showCreateModal,
     showFormError,
-} from "../view/CustomAchievementView.js";
+} from "../view/EditAchievementView.js";
 import { isOverCompleteTab, isOverInteractable } from "../view/PointerHit.js";
 import {
     hideSettings,
