@@ -14,11 +14,7 @@ Bowen Zhang <br>
 
 ## How to use the interface?
 
-To use our application, the user must have a game open and link their steam account to our application to be able to
-properly get their achievement statistics as well as have a game open to be able to pull the achievements they are attempting
-to obtain for the game that they are playing. This will be done via an executable such that when you open it, you would
-be able to begin tracking achievements for a game that you are playing while still being able to play the game at that 
-given time.
+To use our application, the user must have a game open and link their steam account to our application to be able to properly get their achievement statistics as well as have a game open to be able to pull the achievements they are attempting to obtain for the game that they are playing. This will be done via an executable such that when you open it, you would be able to begin tracking achievements for a game that you are playing while still being able to play the game at that given time.
 
 ## Platform and Technology Stack
 Our interface will be a Windows desktop application. We will be using JavaScript/TypeScript with Node.js. This will allow us to easily design our GUI by using the wide variety of components accessible from the Node libraries. We will also be using the Steam API, which will allow us to import user achievement data from Steam.

@@ -1,7 +1,3 @@
-Changelog: 
-- Deleting achievements changed from clicking the delete button to dragging achievements to it because of testing feedback
-- We did not have time to implement the custom achievement slider
-
 F1 - 11/10/26
 **Change**: Overlay modified to be visible at all times, clicking the key will only bring up the icons in the top left corner and allow achievements to be movable
 **Original**: When the overlay is hidden and the user presses the configured shortcut (Left Ctrl by default), the overlay appears over the game.  
