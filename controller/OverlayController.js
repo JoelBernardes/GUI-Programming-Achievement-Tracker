@@ -366,6 +366,7 @@ async function finishShortcutCapture(accelerator) {
     const result = await window.achievementApi.setShortcut(accelerator);
     showShortcut(result.shortcut);
     if (result.error) showShortcutError(result.error);
+    else hideShortcutError();
 }
 
 function captureShortcutKey(event) {
